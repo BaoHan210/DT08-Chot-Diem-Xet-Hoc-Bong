@@ -4,7 +4,7 @@
 -- Kiểm tra ngày sinh và quy tắc liên bảng được triển khai ở các tệp nghiệp vụ.
 BEGIN;
 
-CREATE SCHEMA quan_ly_sinh_vien;
+CREATE SCHEMA IF NOT EXISTS quan_ly_sinh_vien;
 SET LOCAL search_path TO quan_ly_sinh_vien, pg_catalog;
 
 CREATE TABLE lop (
