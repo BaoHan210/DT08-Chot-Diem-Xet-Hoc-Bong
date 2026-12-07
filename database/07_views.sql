@@ -46,7 +46,52 @@ COMMENT ON VIEW v_ket_qua_hoc_tap_tong_hop IS
 -- ============================================================
 -- 2. MATERIALIZED VIEW
 -- Nguoi thuc hien: Ho Duong Thanh Viet
--- Cho tich hop sau khi hoan thanh.
 -- ============================================================
+CREATE MATERIALIZED VIEW mv_thong_ke_xet_hoc_bong_hk AS
+SELECT
+    kq.ma_hk,
+    hk.ten_hk,
+    hk.nam_hoc,
+    sv.ma_sv,
+    sv.ho_ten,
+    l.ma_lop,
+    l.ten_lop,
+    sv.trang_thai AS trang_thai_sv,
+    kq.trang_thai_chot,
+    kq.tong_tin_chi_dang_ky,
+    kq.tong_tin_chi_dat,
+    kq.so_mon_khong_dat,
+    kq.diem_tb_he_10,
+    kq.diem_tb_he_4,
+    CASE
+        WHEN kq.diem_tb_he_4 >= 3.60 THEN 'XUAT_SAC'
+        WHEN kq.diem_tb_he_4 >= 3.20 THEN 'GIOI'
+        ELSE NULL
+    END AS loai_hoc_bong_du_kien
+FROM ket_qua_hoc_ky AS kq
+JOIN sinh_vien AS sv
+    ON kq.ma_sv = sv.ma_sv
+JOIN lop AS l
+    ON sv.ma_lop = l.ma_lop
+JOIN hoc_ky AS hk
+    ON kq.ma_hk = hk.ma_hk
+WHERE kq.trang_thai_chot = 'DA_CHOT'
+  AND kq.diem_tb_he_4 IS NOT NULL
+  AND kq.diem_tb_he_10 IS NOT NULL
+WITH DATA;
 
+CREATE UNIQUE INDEX uidx_mv_tk_hb_hk_sv
+    ON mv_thong_ke_xet_hoc_bong_hk (ma_hk, ma_sv);
+
+CREATE INDEX idx_mv_tk_hb_xep_hang
+    ON mv_thong_ke_xet_hoc_bong_hk (
+        ma_hk,
+        diem_tb_he_4 DESC,
+        diem_tb_he_10 DESC,
+        tong_tin_chi_dat DESC,
+        ma_sv ASC
+    );
+
+COMMENT ON MATERIALIZED VIEW mv_thong_ke_xet_hoc_bong_hk IS
+    'Tong hop ket qua hoc ky da chot phuc vu thong ke va xet hoc bong';
 COMMIT;
