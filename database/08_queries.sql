@@ -152,7 +152,6 @@ JOIN hoc_ky AS hk
 WHERE dk.trang_thai = 'DA_DANG_KY'
     AND dk.dat = FALSE
     AND dk.da_chot_diem = TRUE
-    AND mh.tinh_diem_tb = TRUE
 ORDER BY
     hk.ngay_bat_dau,
     sv.ma_sv,

@@ -89,20 +89,20 @@ INSERT INTO hoc_ky (ma_hk, ten_hk, nam_hoc, ngay_bat_dau, ngay_ket_thuc, trang_t
     ('HK02', 'Học kỳ 2', '2025-2026', '2026-02-02', '2026-06-30', 'DANG_MO'),
     ('HK03', 'Học kỳ 1', '2026-2027', '2026-08-24', '2027-01-15', 'DANG_MO');
 
-INSERT INTO lop_hoc_phan (ma_lop_hp, ma_mh, ma_hk, si_so_toi_da, trong_so_chuyen_can, trong_so_giua_ky, trong_so_cuoi_ky, trang_thai) VALUES
-    ('HP01-01', 'MH01', 'HK01', 45, 10, 30, 60, 'KET_THUC'),
-    ('HP02-01', 'MH01', 'HK02', 45, 10, 30, 60, 'KET_THUC'),
-    ('HP02-02', 'MH02', 'HK02', 45, 20, 30, 50, 'KET_THUC'),
-    ('HP02-03', 'MH03', 'HK02', 45, 10, 30, 60, 'KET_THUC'),
-    ('HP02-04', 'MH04', 'HK02', 45, 10, 30, 60, 'KET_THUC'),
-    ('HP02-05', 'MH05', 'HK02', 45, 10, 30, 60, 'KET_THUC'),
-    ('HP02-06', 'MH06', 'HK02', 45, 10, 30, 60, 'KET_THUC'),
-    ('HP02-07', 'MH07', 'HK02', 45, 10, 30, 60, 'KET_THUC'),
-    ('HP02-08', 'MH08', 'HK02', 45, 10, 30, 60, 'KET_THUC'),
-    ('HP03-01', 'MH07', 'HK03', 2, 10, 30, 60, 'MO_DANG_KY'),
-    ('HP03-02', 'MH08', 'HK03', 45, 10, 30, 60, 'MO_DANG_KY'),
-    ('HP03-03', 'MH09', 'HK03', 45, 10, 30, 60, 'DANG_HOC'),
-    ('HP03-04', 'MH10', 'HK03', 45, 10, 30, 60, 'KET_THUC');
+INSERT INTO lop_hoc_phan (ma_lop_hp, ma_mh, ma_hk, ten_giang_vien, si_so_toi_da, trong_so_chuyen_can, trong_so_giua_ky, trong_so_cuoi_ky, trang_thai) VALUES
+    ('HP01-01', 'MH01', 'HK01', 'Nguyễn Văn An', 45, 10, 30, 60, 'KET_THUC'),
+    ('HP02-01', 'MH01', 'HK02', 'Trần Thị Bình', 45, 10, 30, 60, 'KET_THUC'),
+    ('HP02-02', 'MH02', 'HK02', 'Lê Văn Cường', 45, 20, 30, 50, 'KET_THUC'),
+    ('HP02-03', 'MH03', 'HK02', 'Phạm Thị Dung', 45, 10, 30, 60, 'KET_THUC'),
+    ('HP02-04', 'MH04', 'HK02', 'Hoàng Văn Hải', 45, 10, 30, 60, 'KET_THUC'),
+    ('HP02-05', 'MH05', 'HK02', 'Võ Thị Lan', 45, 10, 30, 60, 'KET_THUC'),
+    ('HP02-06', 'MH06', 'HK02', 'Đặng Văn Minh', 45, 10, 30, 60, 'KET_THUC'),
+    ('HP02-07', 'MH07', 'HK02', 'Bùi Thị Ngọc', 45, 10, 30, 60, 'KET_THUC'),
+    ('HP02-08', 'MH08', 'HK02', 'Nguyễn Văn Phúc', 45, 10, 30, 60, 'KET_THUC'),
+    ('HP03-01', 'MH07', 'HK03', 'Trần Văn Quân', 2, 10, 30, 60, 'MO_DANG_KY'),
+    ('HP03-02', 'MH08', 'HK03', 'Lê Thị Thu', 45, 10, 30, 60, 'MO_DANG_KY'),
+    ('HP03-03', 'MH09', 'HK03', 'Phạm Văn Tuấn', 45, 10, 30, 60, 'DANG_HOC'),
+    ('HP03-04', 'MH10', 'HK03', 'Hoàng Thị Vân', 45, 10, 30, 60, 'KET_THUC');
 
 INSERT INTO bang_quy_doi_diem (diem_tu, diem_den, diem_chu, diem_he_4, xep_loai, dat) VALUES
     (0.0, 3.9, 'F', 0.0, 'Kém', FALSE),
