@@ -108,3 +108,130 @@ BEGIN
     RETURNING ma_dk INTO p_ma_dk;
 END;
 $procedure$;
+
+
+-- CV11 - Hân - Tính và chốt điểm học phần.
+CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_chot_diem_hoc_phan(
+    IN p_ma_lop_hp VARCHAR(20)
+)
+LANGUAGE plpgsql
+SET search_path TO pg_catalog, quan_ly_sinh_vien
+AS $procedure$
+DECLARE
+    v_lop_hp RECORD;
+    v_dk RECORD;
+
+    v_diem_hoc_phan NUMERIC(3,1);
+    v_diem_chu VARCHAR(2);
+    v_diem_he_4 NUMERIC(2,1);
+    v_dat BOOLEAN;
+
+    v_so_quy_doi INTEGER;
+    v_so_da_chot INTEGER := 0;
+    v_so_cho_chot INTEGER;
+BEGIN
+    -- 1. Kiểm tra tham số.
+    IF NULLIF(btrim(p_ma_lop_hp), '') IS NULL THEN
+        RAISE EXCEPTION 'Mã lớp học phần không được để trống.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    -- 2. Khóa lớp học phần.
+    SELECT *
+    INTO v_lop_hp
+    FROM quan_ly_sinh_vien.lop_hoc_phan
+    WHERE ma_lop_hp = p_ma_lop_hp
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Lớp học phần % không tồn tại.', p_ma_lop_hp;
+    END IF;
+
+    IF v_lop_hp.trang_thai <> 'KET_THUC' THEN
+        RAISE EXCEPTION
+            'Chỉ được chốt điểm khi lớp học phần % đã kết thúc.',
+            p_ma_lop_hp;
+    END IF;
+
+    -- 3. Đếm số đăng ký chưa chốt.
+    SELECT COUNT(*)
+    INTO v_so_cho_chot
+    FROM quan_ly_sinh_vien.dang_ky_hoc_phan
+    WHERE ma_lop_hp = p_ma_lop_hp
+      AND trang_thai = 'DA_DANG_KY'
+      AND da_chot_diem = FALSE;
+
+    IF v_so_cho_chot = 0 THEN
+        RAISE EXCEPTION
+            'Lớp học phần % không có đăng ký nào cần chốt điểm.',
+            p_ma_lop_hp;
+    END IF;
+
+    -- 4. Khóa và xử lý từng đăng ký chưa chốt.
+    FOR v_dk IN
+        SELECT *
+        FROM quan_ly_sinh_vien.dang_ky_hoc_phan
+        WHERE ma_lop_hp = p_ma_lop_hp
+          AND trang_thai = 'DA_DANG_KY'
+          AND da_chot_diem = FALSE
+        ORDER BY ma_dk
+        FOR UPDATE
+    LOOP
+        -- 5. Kiểm tra đủ ba điểm thành phần.
+        IF v_dk.diem_chuyen_can IS NULL
+           OR v_dk.diem_giua_ky IS NULL
+           OR v_dk.diem_cuoi_ky IS NULL THEN
+            RAISE EXCEPTION
+                'Sinh viên % chưa có đủ điểm thành phần.',
+                v_dk.ma_sv;
+        END IF;
+
+        -- 6. Tính điểm học phần theo trọng số của lớp.
+        v_diem_hoc_phan := ROUND(
+            (
+                v_dk.diem_chuyen_can
+                    * v_lop_hp.trong_so_chuyen_can
+                + v_dk.diem_giua_ky
+                    * v_lop_hp.trong_so_giua_ky
+                + v_dk.diem_cuoi_ky
+                    * v_lop_hp.trong_so_cuoi_ky
+            ) / 100,
+            1
+        );
+
+        -- 7. Kiểm tra có đúng một mức quy đổi phù hợp.
+        SELECT COUNT(*)
+        INTO v_so_quy_doi
+        FROM quan_ly_sinh_vien.bang_quy_doi_diem
+        WHERE v_diem_hoc_phan BETWEEN diem_tu AND diem_den;
+
+        IF v_so_quy_doi <> 1 THEN
+            RAISE EXCEPTION
+                'Điểm học phần % của sinh viên % không có đúng một mức quy đổi.',
+                v_diem_hoc_phan, v_dk.ma_sv;
+        END IF;
+
+        -- 8. Lấy điểm chữ, điểm hệ 4 và trạng thái đạt.
+        SELECT diem_chu, diem_he_4, dat
+        INTO v_diem_chu, v_diem_he_4, v_dat
+        FROM quan_ly_sinh_vien.bang_quy_doi_diem
+        WHERE v_diem_hoc_phan BETWEEN diem_tu AND diem_den;
+
+        -- 9. Cập nhật kết quả và chốt điểm.
+        UPDATE quan_ly_sinh_vien.dang_ky_hoc_phan
+        SET
+            diem_hoc_phan = v_diem_hoc_phan,
+            diem_chu = v_diem_chu,
+            diem_he_4 = v_diem_he_4,
+            dat = v_dat,
+            da_chot_diem = TRUE
+        WHERE ma_dk = v_dk.ma_dk;
+
+        v_so_da_chot := v_so_da_chot + 1;
+    END LOOP;
+
+    RAISE NOTICE
+        'Đã chốt điểm thành công cho % đăng ký thuộc lớp học phần %.',
+        v_so_da_chot, p_ma_lop_hp;
+END;
+$procedure$;
