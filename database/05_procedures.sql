@@ -235,3 +235,243 @@ BEGIN
         v_so_da_chot, p_ma_lop_hp;
 END;
 $procedure$;
+
+
+-- ============================================================
+-- CV11 - Le Thi A Na - Chot ket qua hoc ky
+-- PostgreSQL 18
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_chot_hoc_ky(
+    IN p_ma_hk VARCHAR,
+    IN p_nguoi_chot VARCHAR
+)
+LANGUAGE plpgsql
+SET search_path TO pg_catalog, quan_ly_sinh_vien
+AS $procedure$
+DECLARE
+    v_trang_thai_hk VARCHAR(20);
+    v_so_ket_qua BIGINT;
+BEGIN
+    -- 1. Kiem tra tham so dau vao.
+    IF NULLIF(btrim(p_ma_hk), '') IS NULL THEN
+        RAISE EXCEPTION 'Ma hoc ky khong duoc de trong.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF NULLIF(btrim(p_nguoi_chot), '') IS NULL
+       OR length(btrim(p_nguoi_chot)) > 100 THEN
+        RAISE EXCEPTION 'Nguoi chot khong hop le.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF current_setting('transaction_isolation')
+        <> 'read committed' THEN
+        RAISE EXCEPTION
+            'Chot hoc ky yeu cau giao dich READ COMMITTED.';
+    END IF;
+
+    -- 2. Khoa hoc ky va kiem tra trang thai.
+    SELECT trang_thai
+    INTO v_trang_thai_hk
+    FROM hoc_ky
+    WHERE ma_hk = p_ma_hk
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION
+            'Hoc ky % khong ton tai.', p_ma_hk;
+    END IF;
+
+    IF v_trang_thai_hk <> 'DANG_MO' THEN
+        RAISE EXCEPTION
+            'Hoc ky % khong o trang thai DANG_MO.', p_ma_hk;
+    END IF;
+
+    -- 3. Khoa cac lop hoc phan theo thu tu ma.
+    PERFORM ma_lop_hp
+    FROM lop_hoc_phan
+    WHERE ma_hk = p_ma_hk
+    ORDER BY ma_lop_hp
+    FOR UPDATE;
+
+    -- 4. Kiem tra tat ca lop hoc phan da ket thuc.
+    IF EXISTS (
+        SELECT 1
+        FROM lop_hoc_phan
+        WHERE ma_hk = p_ma_hk
+          AND trang_thai <> 'KET_THUC'
+    ) THEN
+        RAISE EXCEPTION
+            'Hoc ky % con lop hoc phan chua ket thuc.',
+            p_ma_hk;
+    END IF;
+
+    -- 5. Khoa cac dang ky hoc phan lien quan.
+    PERFORM dk.ma_dk
+    FROM dang_ky_hoc_phan AS dk
+    JOIN lop_hoc_phan AS lhp
+        ON dk.ma_lop_hp = lhp.ma_lop_hp
+    WHERE lhp.ma_hk = p_ma_hk
+    ORDER BY dk.ma_dk
+    FOR UPDATE OF dk;
+
+    -- 6. Kiem tra diem cua cac dang ky dang hoat dong.
+    -- Ap dung ca mon khong tinh GPA.
+    IF EXISTS (
+        SELECT 1
+        FROM dang_ky_hoc_phan AS dk
+        JOIN lop_hoc_phan AS lhp
+            ON dk.ma_lop_hp = lhp.ma_lop_hp
+        WHERE lhp.ma_hk = p_ma_hk
+          AND dk.trang_thai = 'DA_DANG_KY'
+          AND (
+              dk.da_chot_diem = FALSE
+              OR dk.diem_chuyen_can IS NULL
+              OR dk.diem_giua_ky IS NULL
+              OR dk.diem_cuoi_ky IS NULL
+              OR dk.diem_hoc_phan IS NULL
+              OR dk.diem_chu IS NULL
+              OR dk.diem_he_4 IS NULL
+              OR dk.dat IS NULL
+          )
+    ) THEN
+        RAISE EXCEPTION
+            'Hoc ky % con dang ky chua hoan tat diem.',
+            p_ma_hk;
+    END IF;
+
+    -- 7. Khong ghi de ket qua da chot.
+    IF EXISTS (
+        SELECT 1
+        FROM ket_qua_hoc_ky
+        WHERE ma_hk = p_ma_hk
+          AND trang_thai_chot = 'DA_CHOT'
+    ) THEN
+        RAISE EXCEPTION
+            'Hoc ky % da co ket qua duoc chot.',
+            p_ma_hk;
+    END IF;
+
+    -- 8. Tong hop GPA va tin chi theo sinh vien.
+    INSERT INTO ket_qua_hoc_ky (
+        ma_sv,
+        ma_hk,
+        tong_tin_chi_dang_ky,
+        tong_tin_chi_dat,
+        so_mon_khong_dat,
+        diem_tb_he_10,
+        diem_tb_he_4,
+        trang_thai_chot,
+        ngay_chot,
+        nguoi_chot
+    )
+    SELECT
+        dk.ma_sv,
+        p_ma_hk,
+
+        SUM(mh.so_tin_chi),
+
+        COALESCE(
+            SUM(mh.so_tin_chi) FILTER (
+                WHERE mh.tinh_diem_tb = TRUE
+                  AND dk.dat = TRUE
+            ), 0
+        ),
+
+        COUNT(*) FILTER (
+            WHERE mh.tinh_diem_tb = TRUE
+              AND dk.dat = FALSE
+        ),
+
+        SUM(
+            dk.diem_hoc_phan * mh.so_tin_chi
+        ) FILTER (
+            WHERE mh.tinh_diem_tb = TRUE
+        )
+        /
+        NULLIF(
+            SUM(mh.so_tin_chi) FILTER (
+                WHERE mh.tinh_diem_tb = TRUE
+            ), 0
+        ),
+
+        SUM(
+            dk.diem_he_4 * mh.so_tin_chi
+        ) FILTER (
+            WHERE mh.tinh_diem_tb = TRUE
+        )
+        /
+        NULLIF(
+            SUM(mh.so_tin_chi) FILTER (
+                WHERE mh.tinh_diem_tb = TRUE
+            ), 0
+        ),
+
+        'DA_CHOT',
+        CURRENT_TIMESTAMP,
+        btrim(p_nguoi_chot)
+
+    FROM dang_ky_hoc_phan AS dk
+    JOIN lop_hoc_phan AS lhp
+        ON dk.ma_lop_hp = lhp.ma_lop_hp
+    JOIN mon_hoc AS mh
+        ON lhp.ma_mh = mh.ma_mh
+
+    WHERE lhp.ma_hk = p_ma_hk
+      AND dk.trang_thai = 'DA_DANG_KY'
+
+    GROUP BY dk.ma_sv
+
+    HAVING COUNT(*) FILTER (
+        WHERE mh.tinh_diem_tb = TRUE
+    ) > 0
+
+    ON CONFLICT (ma_sv, ma_hk)
+    DO UPDATE SET
+        tong_tin_chi_dang_ky =
+            EXCLUDED.tong_tin_chi_dang_ky,
+        tong_tin_chi_dat =
+            EXCLUDED.tong_tin_chi_dat,
+        so_mon_khong_dat =
+            EXCLUDED.so_mon_khong_dat,
+        diem_tb_he_10 =
+            EXCLUDED.diem_tb_he_10,
+        diem_tb_he_4 =
+            EXCLUDED.diem_tb_he_4,
+        trang_thai_chot =
+            EXCLUDED.trang_thai_chot,
+        ngay_chot =
+            EXCLUDED.ngay_chot,
+        nguoi_chot =
+            EXCLUDED.nguoi_chot;
+
+    GET DIAGNOSTICS v_so_ket_qua = ROW_COUNT;
+
+    -- 9. Loai bo ket qua tam khong con du dieu kien.
+    DELETE FROM ket_qua_hoc_ky AS kq
+    WHERE kq.ma_hk = p_ma_hk
+      AND kq.trang_thai_chot = 'CHUA_CHOT'
+      AND NOT EXISTS (
+          SELECT 1
+          FROM dang_ky_hoc_phan AS dk
+          JOIN lop_hoc_phan AS lhp
+              ON dk.ma_lop_hp = lhp.ma_lop_hp
+          JOIN mon_hoc AS mh
+              ON lhp.ma_mh = mh.ma_mh
+          WHERE dk.ma_sv = kq.ma_sv
+            AND lhp.ma_hk = p_ma_hk
+            AND dk.trang_thai = 'DA_DANG_KY'
+            AND mh.tinh_diem_tb = TRUE
+      );
+
+    -- 10. Chi dong hoc ky khi tong hop thanh cong.
+    UPDATE hoc_ky
+    SET trang_thai = 'DA_CHOT'
+    WHERE ma_hk = p_ma_hk;
+
+    RAISE NOTICE
+        'Chot hoc ky % thanh cong. So ket qua: %.',
+        p_ma_hk, v_so_ket_qua;
+END;
+$procedure$;
