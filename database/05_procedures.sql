@@ -475,3 +475,217 @@ BEGIN
         p_ma_hk, v_so_ket_qua;
 END;
 $procedure$;
+
+
+-- ============================================================
+-- CV11 - Nguyen Thi Trinh - Dieu chinh diem da chot
+-- PostgreSQL 18. Chay khoi nay bang tai khoan quan tri CSDL.
+-- Vai tro NOLOGIN so huu procedure va vai tro duoc cap EXECUTE.
+-- Khong cap tu dong vai tro nay cho bat ky tai khoan ung dung nao.
+-- ============================================================
+BEGIN;
+DO $roles$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'dt08_dieu_chinh_owner') THEN
+        CREATE ROLE dt08_dieu_chinh_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'dt08_dieu_chinh_executor') THEN
+        CREATE ROLE dt08_dieu_chinh_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM pg_catalog.pg_roles
+        WHERE rolname IN ('dt08_dieu_chinh_owner', 'dt08_dieu_chinh_executor')
+          AND (rolcanlogin OR rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
+    ) THEN
+        RAISE EXCEPTION 'Vai tro dieu chinh diem khong an toan; can quan tri vien kiem tra.';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM pg_catalog.pg_auth_members a
+        JOIN pg_catalog.pg_roles r ON r.oid = a.roleid
+        WHERE r.rolname = 'dt08_dieu_chinh_owner'
+    ) THEN
+        RAISE EXCEPTION 'Khong cap vai tro so huu procedure cho tai khoan khac.';
+    END IF;
+END;
+$roles$;
+
+GRANT USAGE ON SCHEMA quan_ly_sinh_vien TO dt08_dieu_chinh_owner, dt08_dieu_chinh_executor;
+GRANT SELECT ON quan_ly_sinh_vien.hoc_ky, quan_ly_sinh_vien.lop_hoc_phan,
+    quan_ly_sinh_vien.mon_hoc, quan_ly_sinh_vien.dang_ky_hoc_phan,
+    quan_ly_sinh_vien.ket_qua_hoc_ky, quan_ly_sinh_vien.bang_quy_doi_diem
+    TO dt08_dieu_chinh_owner;
+-- PostgreSQL yeu cau UPDATE tren it nhat mot cot de khoa dong.
+GRANT UPDATE (ma_hk) ON quan_ly_sinh_vien.hoc_ky TO dt08_dieu_chinh_owner;
+GRANT UPDATE (ma_lop_hp) ON quan_ly_sinh_vien.lop_hoc_phan TO dt08_dieu_chinh_owner;
+GRANT UPDATE (diem_chuyen_can, diem_giua_ky, diem_cuoi_ky,
+    diem_hoc_phan, diem_chu, diem_he_4, dat)
+    ON quan_ly_sinh_vien.dang_ky_hoc_phan TO dt08_dieu_chinh_owner;
+GRANT UPDATE (tong_tin_chi_dang_ky, tong_tin_chi_dat, so_mon_khong_dat,
+    diem_tb_he_10, diem_tb_he_4)
+    ON quan_ly_sinh_vien.ket_qua_hoc_ky TO dt08_dieu_chinh_owner;
+GRANT INSERT ON quan_ly_sinh_vien.lich_su_dieu_chinh_diem TO dt08_dieu_chinh_owner;
+GRANT USAGE ON SEQUENCE quan_ly_sinh_vien.lich_su_dieu_chinh_diem_ma_lich_su_seq TO dt08_dieu_chinh_owner;
+
+CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_dieu_chinh_diem(
+    IN p_ma_dk INTEGER,
+    IN p_diem_chuyen_can NUMERIC,
+    IN p_diem_giua_ky NUMERIC,
+    IN p_diem_cuoi_ky NUMERIC,
+    IN p_nguoi_dieu_chinh VARCHAR,
+    IN p_ly_do_dieu_chinh TEXT
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp
+AS $procedure$
+DECLARE
+    v_ma_hk VARCHAR(20);
+    v_ma_sv VARCHAR(20);
+    v_ma_lop_hp VARCHAR(20);
+    v_trang_thai_hk VARCHAR(20);
+    v_dk dang_ky_hoc_phan%ROWTYPE;
+    v_lhp lop_hoc_phan%ROWTYPE;
+    v_kq_cu ket_qua_hoc_ky%ROWTYPE;
+    v_kq_moi ket_qua_hoc_ky%ROWTYPE;
+    v_cc NUMERIC(3,1);
+    v_gk NUMERIC(3,1);
+    v_ck NUMERIC(3,1);
+    v_diem_hp NUMERIC(3,1);
+    v_quy_doi RECORD;
+    v_so_quy_doi BIGINT;
+    v_tinh_gpa BOOLEAN;
+BEGIN
+    -- 1. Xac thuc nguoi goi qua tai khoan PostgreSQL, khong tin ten tu ung dung.
+    IF NOT pg_has_role(session_user, 'dt08_dieu_chinh_executor', 'MEMBER') THEN
+        RAISE EXCEPTION 'Tai khoan % khong co quyen dieu chinh diem.', session_user
+            USING ERRCODE = '42501';
+    END IF;
+    IF p_nguoi_dieu_chinh IS DISTINCT FROM session_user::VARCHAR THEN
+        RAISE EXCEPTION 'Nguoi dieu chinh phai trung tai khoan dang nhap PostgreSQL.'
+            USING ERRCODE = '42501';
+    END IF;
+    IF p_ma_dk IS NULL OR p_ma_dk <= 0
+       OR NULLIF(btrim(p_ly_do_dieu_chinh), '') IS NULL
+       OR p_diem_chuyen_can IS NULL OR p_diem_giua_ky IS NULL OR p_diem_cuoi_ky IS NULL
+       OR p_diem_chuyen_can NOT BETWEEN 0 AND 10
+       OR p_diem_giua_ky NOT BETWEEN 0 AND 10
+       OR p_diem_cuoi_ky NOT BETWEEN 0 AND 10 THEN
+        RAISE EXCEPTION 'Ma dang ky, ly do hoac diem thanh phan khong hop le.'
+            USING ERRCODE = '22023';
+    END IF;
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION 'Dieu chinh diem yeu cau giao dich READ COMMITTED.'
+            USING ERRCODE = '0A000';
+    END IF;
+    -- Luu diem theo NUMERIC(3,1) cua schema, tinh tu gia tri se luu.
+    v_cc := p_diem_chuyen_can;
+    v_gk := p_diem_giua_ky;
+    v_ck := p_diem_cuoi_ky;
+
+    -- 2. Xac dinh va khoa hoc ky truoc, theo thu tu cua sp_chot_hoc_ky.
+    SELECT d.ma_sv, d.ma_lop_hp, l.ma_hk
+    INTO v_ma_sv, v_ma_lop_hp, v_ma_hk
+    FROM dang_ky_hoc_phan d JOIN lop_hoc_phan l USING (ma_lop_hp)
+    WHERE d.ma_dk = p_ma_dk;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Ma dang ky % khong ton tai.', p_ma_dk; END IF;
+
+    SELECT trang_thai INTO v_trang_thai_hk
+    FROM hoc_ky WHERE ma_hk = v_ma_hk FOR UPDATE;
+    IF NOT FOUND OR v_trang_thai_hk <> 'DA_CHOT' THEN
+        RAISE EXCEPTION 'Hoc ky % chua chot ket qua.', v_ma_hk;
+    END IF;
+    SELECT * INTO v_lhp FROM lop_hoc_phan
+    WHERE ma_lop_hp = v_ma_lop_hp FOR SHARE;
+    IF NOT FOUND OR v_lhp.ma_hk <> v_ma_hk OR v_lhp.trang_thai <> 'KET_THUC' THEN
+        RAISE EXCEPTION 'Lop hoc phan khong con hop le.';
+    END IF;
+    -- Khoa tat ca dang ky cua sinh vien trong hoc ky theo thu tu ma.
+    PERFORM d.ma_dk FROM dang_ky_hoc_phan d
+    JOIN lop_hoc_phan l USING (ma_lop_hp)
+    WHERE d.ma_sv = v_ma_sv AND l.ma_hk = v_ma_hk
+    ORDER BY d.ma_dk FOR UPDATE OF d;
+    SELECT * INTO v_dk FROM dang_ky_hoc_phan WHERE ma_dk = p_ma_dk;
+    IF NOT FOUND OR v_dk.ma_sv <> v_ma_sv OR v_dk.ma_lop_hp <> v_ma_lop_hp THEN
+        RAISE EXCEPTION 'Dang ky da thay doi, hay thu lai.' USING ERRCODE = '40001';
+    END IF;
+    IF v_dk.trang_thai <> 'DA_DANG_KY' OR NOT v_dk.da_chot_diem THEN
+        RAISE EXCEPTION 'Chi dieu chinh dang ky dang hoat dong va da chot diem.';
+    END IF;
+    SELECT tinh_diem_tb INTO v_tinh_gpa FROM mon_hoc WHERE ma_mh = v_lhp.ma_mh;
+    IF NOT FOUND OR v_tinh_gpa IS DISTINCT FROM TRUE THEN
+        RAISE EXCEPTION 'Khong dieu chinh theo quy trinh nay voi mon khong tinh GPA.';
+    END IF;
+    SELECT * INTO v_kq_cu FROM ket_qua_hoc_ky
+    WHERE ma_sv = v_ma_sv AND ma_hk = v_ma_hk FOR UPDATE;
+    IF NOT FOUND OR v_kq_cu.trang_thai_chot <> 'DA_CHOT' THEN
+        RAISE EXCEPTION 'Khong tim thay ket qua hoc ky da chot tuong ung.';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM dang_ky_hoc_phan d JOIN lop_hoc_phan l USING (ma_lop_hp)
+        WHERE d.ma_sv = v_ma_sv AND l.ma_hk = v_ma_hk AND d.trang_thai = 'DA_DANG_KY'
+          AND (NOT d.da_chot_diem OR num_nonnulls(d.diem_chuyen_can, d.diem_giua_ky,
+               d.diem_cuoi_ky, d.diem_hoc_phan, d.diem_chu, d.diem_he_4, d.dat) <> 7)
+    ) THEN RAISE EXCEPTION 'Hoc ky con dang ky chua hoan tat diem.'; END IF;
+
+    -- 3. Tam dung cong thuc cua Hân do 04_functions.sql chua co trong ban 8d77464.
+    -- Khi CV10 duoc tich hop, doi chieu va dung Function chung cua nhom.
+    IF v_lhp.trong_so_chuyen_can NOT BETWEEN 0 AND 100
+       OR v_lhp.trong_so_giua_ky NOT BETWEEN 0 AND 100
+       OR v_lhp.trong_so_cuoi_ky NOT BETWEEN 0 AND 100
+       OR v_lhp.trong_so_chuyen_can + v_lhp.trong_so_giua_ky + v_lhp.trong_so_cuoi_ky <> 100 THEN
+        RAISE EXCEPTION 'Trong so lop hoc phan khong hop le.';
+    END IF;
+    v_diem_hp := ROUND((v_cc * v_lhp.trong_so_chuyen_can
+        + v_gk * v_lhp.trong_so_giua_ky + v_ck * v_lhp.trong_so_cuoi_ky) / 100, 1);
+    SELECT COUNT(*) INTO v_so_quy_doi FROM bang_quy_doi_diem
+    WHERE v_diem_hp BETWEEN diem_tu AND diem_den;
+    IF v_so_quy_doi <> 1 THEN RAISE EXCEPTION 'Khong co dung mot muc quy doi.'; END IF;
+    SELECT diem_chu, diem_he_4, dat INTO STRICT v_quy_doi FROM bang_quy_doi_diem
+    WHERE v_diem_hp BETWEEN diem_tu AND diem_den;
+
+    -- 4. Cap nhat diem, giu nguyen trang thai da chot.
+    UPDATE dang_ky_hoc_phan SET diem_chuyen_can = v_cc, diem_giua_ky = v_gk,
+        diem_cuoi_ky = v_ck, diem_hoc_phan = v_diem_hp, diem_chu = v_quy_doi.diem_chu,
+        diem_he_4 = v_quy_doi.diem_he_4, dat = v_quy_doi.dat
+    WHERE ma_dk = p_ma_dk;
+
+    -- 5. Tong hop lai theo dung cong thuc sp_chot_hoc_ky cua Na.
+    UPDATE ket_qua_hoc_ky k SET tong_tin_chi_dang_ky = t.tc_dk,
+        tong_tin_chi_dat = t.tc_dat, so_mon_khong_dat = t.mon_truot,
+        diem_tb_he_10 = t.gpa10, diem_tb_he_4 = t.gpa4
+    FROM (
+        SELECT SUM(m.so_tin_chi) AS tc_dk,
+               COALESCE(SUM(m.so_tin_chi) FILTER (WHERE m.tinh_diem_tb AND d.dat), 0) AS tc_dat,
+               COUNT(*) FILTER (WHERE m.tinh_diem_tb AND NOT d.dat) AS mon_truot,
+               SUM(d.diem_hoc_phan * m.so_tin_chi) FILTER (WHERE m.tinh_diem_tb)
+                   / NULLIF(SUM(m.so_tin_chi) FILTER (WHERE m.tinh_diem_tb), 0) AS gpa10,
+               SUM(d.diem_he_4 * m.so_tin_chi) FILTER (WHERE m.tinh_diem_tb)
+                   / NULLIF(SUM(m.so_tin_chi) FILTER (WHERE m.tinh_diem_tb), 0) AS gpa4
+        FROM dang_ky_hoc_phan d JOIN lop_hoc_phan l USING (ma_lop_hp)
+        JOIN mon_hoc m USING (ma_mh)
+        WHERE d.ma_sv = v_ma_sv AND l.ma_hk = v_ma_hk AND d.trang_thai = 'DA_DANG_KY'
+    ) t WHERE k.ma_kq_hk = v_kq_cu.ma_kq_hk
+    RETURNING k.* INTO STRICT v_kq_moi;
+
+    -- 6. Luu lich su dung gia tri da luu, khong ghi de hoc bong da xet.
+    INSERT INTO lich_su_dieu_chinh_diem (
+        ma_dk, ma_kq_hk, diem_hp_cu, diem_hp_moi,
+        diem_tb_he_10_cu, diem_tb_he_10_moi, diem_tb_he_4_cu, diem_tb_he_4_moi,
+        ly_do_dieu_chinh, nguoi_dieu_chinh
+    ) VALUES (p_ma_dk, v_kq_cu.ma_kq_hk, v_dk.diem_hoc_phan, v_diem_hp,
+        v_kq_cu.diem_tb_he_10, v_kq_moi.diem_tb_he_10, v_kq_cu.diem_tb_he_4, v_kq_moi.diem_tb_he_4,
+        btrim(p_ly_do_dieu_chinh), session_user::VARCHAR);
+    RAISE NOTICE 'Dieu chinh diem thanh cong: ma dang ky %, diem cu %, diem moi %.',
+        p_ma_dk, v_dk.diem_hoc_phan, v_diem_hp;
+    -- Khong COMMIT, ROLLBACK hay nuot loi trong procedure.
+END;
+$procedure$;
+
+ALTER PROCEDURE quan_ly_sinh_vien.sp_dieu_chinh_diem(INTEGER, NUMERIC, NUMERIC, NUMERIC, VARCHAR, TEXT)
+    OWNER TO dt08_dieu_chinh_owner;
+REVOKE ALL ON PROCEDURE quan_ly_sinh_vien.sp_dieu_chinh_diem(INTEGER, NUMERIC, NUMERIC, NUMERIC, VARCHAR, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON PROCEDURE quan_ly_sinh_vien.sp_dieu_chinh_diem(INTEGER, NUMERIC, NUMERIC, NUMERIC, VARCHAR, TEXT)
+    TO dt08_dieu_chinh_executor;
+-- Nhom can gan role executor cho tai khoan duoc uy quyen, khong cap UPDATE/INSERT truc tiep.
+-- Trigger CV12 phai tuong thich voi owner NOLOGIN va co che phan quyen nay.
+COMMIT;
