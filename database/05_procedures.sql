@@ -688,4 +688,155 @@ GRANT EXECUTE ON PROCEDURE quan_ly_sinh_vien.sp_dieu_chinh_diem(INTEGER, NUMERIC
     TO dt08_dieu_chinh_executor;
 -- Nhom can gan role executor cho tai khoan duoc uy quyen, khong cap UPDATE/INSERT truc tiep.
 -- Trigger CV12 phai tuong thich voi owner NOLOGIN va co che phan quyen nay.
+-- ============================================================
+-- CV11 - Ho Duong Thanh Viet - Xet hoc bong hoc ky
+-- PostgreSQL 18
+-- ============================================================
+CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_xet_hoc_bong(
+    IN p_ma_hk VARCHAR,
+    IN p_diem_tb_toi_thieu NUMERIC(3,2),
+    IN p_tin_chi_toi_thieu SMALLINT,
+    IN p_so_suat_hoc_bong SMALLINT,
+    IN p_nguoi_thuc_hien VARCHAR,
+    OUT p_ma_dot_xet INTEGER
+)
+LANGUAGE plpgsql
+SET search_path TO pg_catalog, quan_ly_sinh_vien
+AS $procedure$
+DECLARE
+    v_trang_thai_hk VARCHAR(20);
+    v_so_du_dieu_kien INTEGER := 0;
+    v_so_dat INTEGER := 0;
+BEGIN
+    -- 1. Kiem tra tham so dau vao theo rang buoc bang dot_xet_hoc_bong
+    IF NULLIF(btrim(p_ma_hk), '') IS NULL
+       OR NULLIF(btrim(p_nguoi_thuc_hien), '') IS NULL
+       OR length(btrim(p_nguoi_thuc_hien)) > 100 THEN
+        RAISE EXCEPTION 'Tham so ma hoc ky hoac nguoi thuc hien khong hop le.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF p_diem_tb_toi_thieu IS NULL OR p_diem_tb_toi_thieu NOT BETWEEN 3.20 AND 4.00 THEN
+        RAISE EXCEPTION 'Diem trung binh toi thieu phai nam trong khoang 3.20 den 4.00.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF p_tin_chi_toi_thieu IS NULL OR p_tin_chi_toi_thieu <= 0 THEN
+        RAISE EXCEPTION 'Tin chi toi thieu phai lon hon 0.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF p_so_suat_hoc_bong IS NULL OR p_so_suat_hoc_bong <= 0 THEN
+        RAISE EXCEPTION 'So suat hoc bong phai lon hon 0.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF current_setting('transaction_isolation') <> 'read committed' THEN
+        RAISE EXCEPTION 'Xet hoc bong yeu cau giao dich READ COMMITTED.'
+            USING ERRCODE = '0A000';
+    END IF;
+
+    -- 2. Khoa va kiem tra trang thai hoc ky (chi xet khi hoc ky da DA_CHOT)
+    SELECT trang_thai
+    INTO v_trang_thai_hk
+    FROM hoc_ky
+    WHERE ma_hk = btrim(p_ma_hk)
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Hoc ky % khong ton tai.', p_ma_hk;
+    END IF;
+
+    IF v_trang_thai_hk <> 'DA_CHOT' THEN
+        RAISE EXCEPTION 'Hoc ky % chua o trang thai DA_CHOT, khong the xet hoc bong.', p_ma_hk;
+    END IF;
+
+    -- 3. Tao dot xet hoc bong moi
+    INSERT INTO dot_xet_hoc_bong (
+        ma_hk,
+        diem_tb_toi_thieu,
+        tin_chi_toi_thieu,
+        so_suat_hoc_bong,
+        nguoi_thuc_hien
+    )
+    VALUES (
+        btrim(p_ma_hk),
+        p_diem_tb_toi_thieu,
+        p_tin_chi_toi_thieu,
+        p_so_suat_hoc_bong,
+        btrim(p_nguoi_thuc_hien)
+    )
+    RETURNING ma_dot_xet INTO p_ma_dot_xet;
+
+    -- 4. Loc sinh vien du dieu kien (DANG_HOC, ket qua DA_CHOT, dat nguong GPA & tin chi),
+    --    xep hang theo quy tac tie-break va xac dinh suat/loai hoc bong
+    WITH danh_sach_dat_nguong AS (
+        SELECT
+            kq.ma_sv,
+            kq.diem_tb_he_4,
+            kq.diem_tb_he_10,
+            kq.tong_tin_chi_dat,
+            ROW_NUMBER() OVER (
+                ORDER BY
+                    kq.diem_tb_he_4 DESC,
+                    kq.diem_tb_he_10 DESC,
+                    kq.tong_tin_chi_dat DESC,
+                    kq.ma_sv ASC
+            ) AS thu_hang
+        FROM ket_qua_hoc_ky AS kq
+        JOIN sinh_vien AS sv
+            ON kq.ma_sv = sv.ma_sv
+        WHERE kq.ma_hk = btrim(p_ma_hk)
+          AND kq.trang_thai_chot = 'DA_CHOT'
+          AND sv.trang_thai = 'DANG_HOC'
+          AND kq.diem_tb_he_4 IS NOT NULL
+          AND kq.diem_tb_he_10 IS NOT NULL
+          AND kq.diem_tb_he_4 >= p_diem_tb_toi_thieu
+          AND kq.tong_tin_chi_dat >= p_tin_chi_toi_thieu
+    ),
+    ket_qua_tinh AS (
+        SELECT
+            ma_sv,
+            diem_tb_he_4,
+            diem_tb_he_10,
+            tong_tin_chi_dat,
+            (thu_hang <= p_so_suat_hoc_bong) AS dat_hb,
+            CASE
+                WHEN thu_hang <= p_so_suat_hoc_bong AND diem_tb_he_4 >= 3.60 THEN 'XUAT_SAC'
+                WHEN thu_hang <= p_so_suat_hoc_bong AND diem_tb_he_4 >= 3.20 AND diem_tb_he_4 < 3.60 THEN 'GIOI'
+                ELSE NULL
+            END AS loai_hb
+        FROM danh_sach_dat_nguong
+    )
+    INSERT INTO ket_qua_xet_hoc_bong (
+        ma_dot_xet,
+        ma_sv,
+        diem_tb_he_4,
+        diem_tb_he_10,
+        tong_tin_chi_dat,
+        dat_hoc_bong,
+        loai_hoc_bong
+    )
+    SELECT
+        p_ma_dot_xet,
+        ma_sv,
+        diem_tb_he_4,
+        diem_tb_he_10,
+        tong_tin_chi_dat,
+        dat_hb,
+        loai_hb
+    FROM ket_qua_tinh;
+
+    SELECT
+        COUNT(*),
+        COUNT(*) FILTER (WHERE dat_hoc_bong = TRUE)
+    INTO v_so_du_dieu_kien, v_so_dat
+    FROM ket_qua_xet_hoc_bong
+    WHERE ma_dot_xet = p_ma_dot_xet;
+
+    RAISE NOTICE
+        'Xet hoc bong hoc ky % hoan tat (ma dot: %, du dieu kien: %, dat hoc bong: %/%).',
+        btrim(p_ma_hk), p_ma_dot_xet, v_so_du_dieu_kien, v_so_dat, p_so_suat_hoc_bong;
+END;
+$procedure$;
 COMMIT;
