@@ -125,3 +125,93 @@ BEGIN
     RETURN NEXT;
 END;
 $$;
+-- =========================================================
+-- FUNCTION 3: DANH SACH SINH VIEN DU DIEU KIEN XET HOC BONG
+-- Nguoi thuc hien: Ho Duong Thanh Viet (CV12)
+-- =========================================================
+
+CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_ds_du_dieu_kien_hoc_bong(
+    p_ma_hk VARCHAR,
+    p_diem_tb_toi_thieu NUMERIC(3,2),
+    p_tin_chi_toi_thieu SMALLINT
+)
+RETURNS TABLE (
+    ma_sv VARCHAR(20),
+    ho_ten VARCHAR(100),
+    diem_tb_he_10 NUMERIC(4,2),
+    diem_tb_he_4 NUMERIC(3,2),
+    tong_tin_chi_dat SMALLINT,
+    thu_hang BIGINT
+)
+LANGUAGE plpgsql
+STABLE
+SET search_path TO pg_catalog, quan_ly_sinh_vien
+AS $$
+DECLARE
+    v_ma_hk TEXT;
+    v_trang_thai_hk VARCHAR(20);
+BEGIN
+    -- 1. Kiem tra tham so dau vao
+    v_ma_hk := btrim(p_ma_hk);
+
+    IF v_ma_hk IS NULL OR v_ma_hk = '' THEN
+        RAISE EXCEPTION 'Ma hoc ky khong duoc de trong.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF p_diem_tb_toi_thieu IS NULL OR p_diem_tb_toi_thieu NOT BETWEEN 3.20 AND 4.00 THEN
+        RAISE EXCEPTION 'Diem trung binh toi thieu phai nam trong khoang tu 3.20 den 4.00.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF p_tin_chi_toi_thieu IS NULL OR p_tin_chi_toi_thieu <= 0 THEN
+        RAISE EXCEPTION 'So tin chi dat toi thieu phai lon hon 0.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    -- 2. Kiem tra hoc ky ton tai va da o trang thai DA_CHOT
+    SELECT hk.trang_thai
+    INTO v_trang_thai_hk
+    FROM hoc_ky AS hk
+    WHERE hk.ma_hk = v_ma_hk;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Khong tim thay hoc ky %.', v_ma_hk;
+    END IF;
+
+    IF v_trang_thai_hk <> 'DA_CHOT' THEN
+        RAISE EXCEPTION 'Hoc ky % chua o trang thai DA_CHOT.', v_ma_hk;
+    END IF;
+
+    -- 3. Tra ve danh sach sinh vien du dieu kien va xep hang thong nhat
+    RETURN QUERY
+    SELECT
+        sv.ma_sv,
+        sv.ho_ten,
+        kq.diem_tb_he_10,
+        kq.diem_tb_he_4,
+        kq.tong_tin_chi_dat,
+        ROW_NUMBER() OVER (
+            ORDER BY
+                kq.diem_tb_he_4 DESC,
+                kq.diem_tb_he_10 DESC,
+                kq.tong_tin_chi_dat DESC,
+                kq.ma_sv ASC
+        ) AS thu_hang
+    FROM ket_qua_hoc_ky AS kq
+    JOIN sinh_vien AS sv
+        ON kq.ma_sv = sv.ma_sv
+    WHERE kq.ma_hk = v_ma_hk
+      AND kq.trang_thai_chot = 'DA_CHOT'
+      AND sv.trang_thai = 'DANG_HOC'
+      AND kq.diem_tb_he_10 IS NOT NULL
+      AND kq.diem_tb_he_4 IS NOT NULL
+      AND kq.diem_tb_he_4 >= p_diem_tb_toi_thieu
+      AND kq.tong_tin_chi_dat >= p_tin_chi_toi_thieu
+    ORDER BY
+        kq.diem_tb_he_4 DESC,
+        kq.diem_tb_he_10 DESC,
+        kq.tong_tin_chi_dat DESC,
+        kq.ma_sv ASC;
+END;
+$$;
