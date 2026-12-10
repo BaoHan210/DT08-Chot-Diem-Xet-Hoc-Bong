@@ -77,3 +77,72 @@ CREATE OR REPLACE TRIGGER trg_bao_ve_diem_da_chot
 BEFORE UPDATE ON quan_ly_sinh_vien.dang_ky_hoc_phan
 FOR EACH ROW
 EXECUTE FUNCTION quan_ly_sinh_vien.fn_bao_ve_diem_da_chot();
+
+-- ============================================================
+-- CV13 - Nguyen Thi Trinh - Bao ve lich su dieu chinh diem
+-- Chay sau 05_procedures.sql bang tai khoan quan tri CSDL.
+-- ============================================================
+BEGIN;
+
+CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_bao_ve_lich_su_dieu_chinh_diem()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp
+AS $function$
+BEGIN
+    -- Lich su da ghi la bat bien, ke ca khi UPDATE khong doi gia tri.
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        RAISE EXCEPTION 'Khong duoc sua hoac xoa lich su dieu chinh diem.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    -- INSERT chi duoc phep qua vai tro so huu Procedure CV11.
+    -- Ket hop voi GRANT/REVOKE va vai tro NOLOGIN cua 05_procedures.sql.
+    IF current_user <> 'dt08_dieu_chinh_owner' THEN
+        RAISE EXCEPTION 'Chi quy trinh dieu chinh diem duoc cap quyen moi duoc ghi lich su.'
+            USING ERRCODE = '42501';
+    END IF;
+
+    -- Kiem tra dang ky va ket qua hoc ky cung sinh vien, cung hoc ky.
+    -- Dang ky phai dang hoat dong, da chot va mon co tinh GPA.
+    IF NOT EXISTS (
+        SELECT 1
+        FROM quan_ly_sinh_vien.dang_ky_hoc_phan AS d
+        JOIN quan_ly_sinh_vien.lop_hoc_phan AS l
+            ON l.ma_lop_hp = d.ma_lop_hp
+        JOIN quan_ly_sinh_vien.mon_hoc AS m
+            ON m.ma_mh = l.ma_mh
+        JOIN quan_ly_sinh_vien.ket_qua_hoc_ky AS k
+            ON k.ma_sv = d.ma_sv AND k.ma_hk = l.ma_hk
+        WHERE d.ma_dk = NEW.ma_dk
+          AND k.ma_kq_hk = NEW.ma_kq_hk
+          AND d.trang_thai = 'DA_DANG_KY'
+          AND d.da_chot_diem IS TRUE
+          AND m.tinh_diem_tb IS TRUE
+          AND k.trang_thai_chot = 'DA_CHOT'
+    ) THEN
+        RAISE EXCEPTION 'Lich su dieu chinh diem khong nhat quan voi dang ky va ket qua hoc ky.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE TRIGGER trg_bao_ve_lich_su_dieu_chinh_diem
+BEFORE UPDATE OR DELETE ON quan_ly_sinh_vien.lich_su_dieu_chinh_diem
+FOR EACH ROW
+EXECUTE FUNCTION quan_ly_sinh_vien.fn_bao_ve_lich_su_dieu_chinh_diem();
+
+CREATE OR REPLACE TRIGGER trg_kiem_tra_them_lich_su_dieu_chinh_diem
+BEFORE INSERT ON quan_ly_sinh_vien.lich_su_dieu_chinh_diem
+FOR EACH ROW
+EXECUTE FUNCTION quan_ly_sinh_vien.fn_bao_ve_lich_su_dieu_chinh_diem();
+
+-- Khong thu hoi INSERT cua dt08_dieu_chinh_owner do CV11 cap.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE
+ON quan_ly_sinh_vien.lich_su_dieu_chinh_diem
+FROM PUBLIC, dt08_dieu_chinh_executor;
+
+COMMIT;
