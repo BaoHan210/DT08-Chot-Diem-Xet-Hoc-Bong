@@ -144,5 +144,81 @@ EXECUTE FUNCTION quan_ly_sinh_vien.fn_bao_ve_lich_su_dieu_chinh_diem();
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE
 ON quan_ly_sinh_vien.lich_su_dieu_chinh_diem
 FROM PUBLIC, dt08_dieu_chinh_executor;
+-- ============================================================
+-- CV13 - Kiem tra si so lop hoc phan - Viet
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_si_so_lop_hoc_phan()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp
+AS $function$
+DECLARE
+    v_ma_lhp VARCHAR(20);
+    v_si_so_toi_da INTEGER;
+    v_so_dang_ky BIGINT;
+    v_can_kiem_tra BOOLEAN := FALSE;
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.trang_thai = 'DA_DANG_KY' THEN
+            v_can_kiem_tra := TRUE;
+        END IF;
+    ELSIF TG_OP = 'UPDATE' THEN
+        -- Chi kiem tra khi thao tac co the lam tang so luong DA_DANG_KY
+        IF NEW.trang_thai = 'DA_DANG_KY' AND (
+            OLD.trang_thai IS DISTINCT FROM 'DA_DANG_KY'
+            OR NEW.ma_lop_hp IS DISTINCT FROM OLD.ma_lop_hp
+        ) THEN
+            v_can_kiem_tra := TRUE;
+        END IF;
+    END IF;
+
+    IF NOT v_can_kiem_tra THEN
+        RETURN COALESCE(NEW, OLD);
+    END IF;
+
+    -- Khoa cac lop hoc phan lien quan theo thu tu ma_lop_hp tang dan de tranh deadlock
+    IF TG_OP = 'UPDATE' AND OLD.ma_lop_hp IS DISTINCT FROM NEW.ma_lop_hp THEN
+        PERFORM 1
+        FROM quan_ly_sinh_vien.lop_hoc_phan
+        WHERE ma_lop_hp IN (OLD.ma_lop_hp, NEW.ma_lop_hp)
+        ORDER BY ma_lop_hp ASC
+        FOR UPDATE;
+    ELSE
+        PERFORM 1
+        FROM quan_ly_sinh_vien.lop_hoc_phan
+        WHERE ma_lop_hp = NEW.ma_lop_hp
+        FOR UPDATE;
+    END IF;
+
+    v_ma_lhp := NEW.ma_lop_hp;
+
+    SELECT si_so_toi_da
+    INTO v_si_so_toi_da
+    FROM quan_ly_sinh_vien.lop_hoc_phan
+    WHERE ma_lop_hp = v_ma_lhp;
+
+    SELECT COUNT(*)
+    INTO v_so_dang_ky
+    FROM quan_ly_sinh_vien.dang_ky_hoc_phan
+    WHERE ma_lop_hp = v_ma_lhp
+      AND trang_thai = 'DA_DANG_KY';
+
+    IF v_so_dang_ky > v_si_so_toi_da THEN
+        RAISE EXCEPTION 'Lop hoc phan % vuot qua si so toi da (%/%).',
+            v_ma_lhp, v_so_dang_ky, v_si_so_toi_da
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_kiem_tra_si_so_lop_hoc_phan ON quan_ly_sinh_vien.dang_ky_hoc_phan;
+
+CREATE TRIGGER trg_kiem_tra_si_so_lop_hoc_phan
+AFTER INSERT OR UPDATE OR DELETE ON quan_ly_sinh_vien.dang_ky_hoc_phan
+FOR EACH ROW
+EXECUTE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_si_so_lop_hoc_phan();
 
 COMMIT;
