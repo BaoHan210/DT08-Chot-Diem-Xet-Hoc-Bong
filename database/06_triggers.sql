@@ -222,3 +222,332 @@ FOR EACH ROW
 EXECUTE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_si_so_lop_hoc_phan();
 
 COMMIT;
+-- ============================================================
+-- CV13 - Le Thi A Na
+-- Bao ve trang thai hoc ky va lop hoc phan
+-- ============================================================
+
+BEGIN;
+
+-- 1. Tao cac vai tro chuyen trach.
+DO $roles$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_roles
+        WHERE rolname = 'dt08_trang_thai_owner'
+    ) THEN
+        CREATE ROLE dt08_trang_thai_owner
+            NOLOGIN NOSUPERUSER NOCREATEDB
+            NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_roles
+        WHERE rolname = 'dt08_trang_thai_executor'
+    ) THEN
+        CREATE ROLE dt08_trang_thai_executor
+            NOLOGIN NOSUPERUSER NOCREATEDB
+            NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM pg_catalog.pg_roles
+        WHERE rolname IN (
+            'dt08_trang_thai_owner',
+            'dt08_trang_thai_executor'
+        )
+        AND (
+            rolcanlogin OR rolsuper
+            OR rolcreaterole OR rolcreatedb
+            OR rolreplication OR rolbypassrls
+        )
+    ) THEN
+        RAISE EXCEPTION 'Vai tro trang thai khong an toan.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM pg_catalog.pg_auth_members a
+        JOIN pg_catalog.pg_roles r
+            ON r.oid = a.roleid
+        WHERE r.rolname = 'dt08_trang_thai_owner'
+    ) THEN
+        RAISE EXCEPTION
+            'Khong duoc cap vai tro owner cho tai khoan khac.';
+    END IF;
+END;
+$roles$;
+
+-- 2. Cap quyen truy cap schema.
+GRANT USAGE ON SCHEMA quan_ly_sinh_vien
+TO dt08_trang_thai_owner, dt08_trang_thai_executor;
+
+-- 3. Cap quyen doc du lieu nghiep vu.
+GRANT SELECT ON
+    quan_ly_sinh_vien.hoc_ky,
+    quan_ly_sinh_vien.lop_hoc_phan,
+    quan_ly_sinh_vien.dang_ky_hoc_phan,
+    quan_ly_sinh_vien.mon_hoc,
+    quan_ly_sinh_vien.ket_qua_hoc_ky
+TO dt08_trang_thai_owner;
+
+-- 4. Cap quyen khoa dong va cap nhat trang thai.
+GRANT UPDATE (trang_thai)
+ON quan_ly_sinh_vien.hoc_ky
+TO dt08_trang_thai_owner;
+
+GRANT UPDATE (trang_thai)
+ON quan_ly_sinh_vien.lop_hoc_phan
+TO dt08_trang_thai_owner;
+
+GRANT UPDATE (ma_dk)
+ON quan_ly_sinh_vien.dang_ky_hoc_phan
+TO dt08_trang_thai_owner;
+
+-- 5. Cap quyen tong hop ket qua hoc ky.
+GRANT INSERT, UPDATE, DELETE
+ON quan_ly_sinh_vien.ket_qua_hoc_ky
+TO dt08_trang_thai_owner;
+
+GRANT USAGE ON SEQUENCE
+    quan_ly_sinh_vien.ket_qua_hoc_ky_ma_kq_hk_seq
+TO dt08_trang_thai_owner;
+
+-- 6. Bao ve Procedure chot hoc ky cua CV11.
+ALTER PROCEDURE
+    quan_ly_sinh_vien.sp_chot_hoc_ky(VARCHAR, VARCHAR)
+OWNER TO dt08_trang_thai_owner;
+
+ALTER PROCEDURE
+    quan_ly_sinh_vien.sp_chot_hoc_ky(VARCHAR, VARCHAR)
+SECURITY DEFINER;
+
+ALTER PROCEDURE
+    quan_ly_sinh_vien.sp_chot_hoc_ky(VARCHAR, VARCHAR)
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp;
+
+REVOKE ALL ON PROCEDURE
+    quan_ly_sinh_vien.sp_chot_hoc_ky(VARCHAR, VARCHAR)
+FROM PUBLIC;
+
+GRANT EXECUTE ON PROCEDURE
+    quan_ly_sinh_vien.sp_chot_hoc_ky(VARCHAR, VARCHAR)
+TO dt08_trang_thai_executor;
+
+COMMIT;
+
+-- ============================================================
+-- CV13 - Le Thi A Na
+-- Trigger bao ve trang thai hoc ky
+-- ============================================================
+
+BEGIN;
+
+CREATE OR REPLACE FUNCTION
+    quan_ly_sinh_vien.fn_bao_ve_trang_thai_hoc_ky()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp
+AS $function$
+BEGIN
+    -- Hoc ky moi phai o trang thai DANG_MO.
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.trang_thai IS DISTINCT FROM 'DANG_MO' THEN
+            RAISE EXCEPTION
+                'Hoc ky moi phai co trang thai DANG_MO.'
+                USING ERRCODE = '23514';
+        END IF;
+
+        RETURN NEW;
+    END IF;
+
+    -- Khong duoc xoa hoc ky da chot.
+    IF TG_OP = 'DELETE' THEN
+        IF OLD.trang_thai = 'DA_CHOT' THEN
+            RAISE EXCEPTION
+                'Khong duoc xoa hoc ky da chot.'
+                USING ERRCODE = '23514';
+        END IF;
+
+        RETURN OLD;
+    END IF;
+
+    -- Khong duoc mo lai hoc ky da chot.
+    IF OLD.trang_thai = 'DA_CHOT'
+       AND NEW.trang_thai IS DISTINCT FROM OLD.trang_thai
+    THEN
+        RAISE EXCEPTION
+            'Khong duoc mo lai hoc ky da chot.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    -- Kiem tra khi chuyen sang DA_CHOT.
+    IF OLD.trang_thai = 'DANG_MO'
+       AND NEW.trang_thai = 'DA_CHOT'
+    THEN
+        -- Chi cho phep thong qua Procedure duoc cap quyen.
+        IF current_user <> 'dt08_trang_thai_owner' THEN
+            RAISE EXCEPTION
+                'Chi duoc chot hoc ky thong qua Procedure duoc cap quyen.'
+                USING ERRCODE = '42501';
+        END IF;
+
+        -- Tat ca lop hoc phan phai ket thuc.
+        IF EXISTS (
+            SELECT 1
+            FROM quan_ly_sinh_vien.lop_hoc_phan
+            WHERE ma_hk = OLD.ma_hk
+              AND trang_thai <> 'KET_THUC'
+        ) THEN
+            RAISE EXCEPTION
+                'Hoc ky con lop hoc phan chua ket thuc.'
+                USING ERRCODE = '23514';
+        END IF;
+
+        -- Tat ca dang ky hoat dong phai hoan tat diem.
+        IF EXISTS (
+            SELECT 1
+            FROM quan_ly_sinh_vien.dang_ky_hoc_phan AS d
+            JOIN quan_ly_sinh_vien.lop_hoc_phan AS l
+                ON l.ma_lop_hp = d.ma_lop_hp
+            WHERE l.ma_hk = OLD.ma_hk
+              AND d.trang_thai = 'DA_DANG_KY'
+              AND (
+                  d.da_chot_diem IS DISTINCT FROM TRUE
+                  OR d.diem_chuyen_can IS NULL
+                  OR d.diem_giua_ky IS NULL
+                  OR d.diem_cuoi_ky IS NULL
+                  OR d.diem_hoc_phan IS NULL
+                  OR d.diem_chu IS NULL
+                  OR d.diem_he_4 IS NULL
+                  OR d.dat IS NULL
+              )
+        ) THEN
+            RAISE EXCEPTION
+                'Hoc ky con dang ky chua hoan tat diem.'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE TRIGGER trg_bao_ve_trang_thai_hoc_ky
+BEFORE INSERT OR UPDATE OR DELETE
+ON quan_ly_sinh_vien.hoc_ky
+FOR EACH ROW
+EXECUTE FUNCTION
+    quan_ly_sinh_vien.fn_bao_ve_trang_thai_hoc_ky();
+
+REVOKE UPDATE ON quan_ly_sinh_vien.hoc_ky
+FROM PUBLIC, dt08_trang_thai_executor;
+
+REVOKE UPDATE (trang_thai)
+ON quan_ly_sinh_vien.hoc_ky
+FROM PUBLIC, dt08_trang_thai_executor;
+
+COMMIT;
+-- ============================================================
+-- CV13 - Le Thi A Na
+-- Trigger bao ve trang thai lop hoc phan
+-- ============================================================
+
+BEGIN;
+
+CREATE OR REPLACE FUNCTION
+    quan_ly_sinh_vien.fn_bao_ve_trang_thai_lop_hoc_phan()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp
+AS $function$
+BEGIN
+    -- Kiem tra hoc ky cua du lieu cu.
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        IF EXISTS (
+            SELECT 1
+            FROM quan_ly_sinh_vien.hoc_ky
+            WHERE ma_hk = OLD.ma_hk
+              AND trang_thai = 'DA_CHOT'
+        ) THEN
+            RAISE EXCEPTION
+                'Khong duoc thay doi lop hoc phan cua hoc ky da chot.'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    -- Kiem tra hoc ky cua du lieu moi.
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        IF EXISTS (
+            SELECT 1
+            FROM quan_ly_sinh_vien.hoc_ky
+            WHERE ma_hk = NEW.ma_hk
+              AND trang_thai = 'DA_CHOT'
+        ) THEN
+            RAISE EXCEPTION
+                'Khong duoc dua lop hoc phan vao hoc ky da chot.'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    -- Lop hoc phan moi phai mo dang ky.
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.trang_thai IS DISTINCT FROM 'MO_DANG_KY' THEN
+            RAISE EXCEPTION
+                'Lop hoc phan moi phai co trang thai MO_DANG_KY.'
+                USING ERRCODE = '23514';
+        END IF;
+
+        RETURN NEW;
+    END IF;
+
+    -- Xu ly thao tac xoa.
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+
+    -- Kiem tra viec chuyen trang thai.
+    IF NEW.trang_thai IS DISTINCT FROM OLD.trang_thai THEN
+
+        IF OLD.trang_thai = 'KET_THUC' THEN
+            RAISE EXCEPTION
+                'Khong duoc mo lai lop hoc phan da ket thuc.'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF NOT (
+            (OLD.trang_thai = 'MO_DANG_KY'
+             AND NEW.trang_thai = 'DANG_HOC')
+            OR
+            (OLD.trang_thai = 'DANG_HOC'
+             AND NEW.trang_thai = 'KET_THUC')
+        ) THEN
+            RAISE EXCEPTION
+                'Chuyen trang thai lop hoc phan khong hop le.'
+                USING ERRCODE = '23514';
+        END IF;
+
+        IF current_user <> 'dt08_trang_thai_owner' THEN
+            RAISE EXCEPTION
+                'Chi duoc chuyen trang thai lop hoc phan qua Procedure.'
+                USING ERRCODE = '42501';
+        END IF;
+
+    END IF;
+
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE TRIGGER
+    trg_bao_ve_trang_thai_lop_hoc_phan
+BEFORE INSERT OR UPDATE OR DELETE
+ON quan_ly_sinh_vien.lop_hoc_phan
+FOR EACH ROW
+EXECUTE FUNCTION
+    quan_ly_sinh_vien.fn_bao_ve_trang_thai_lop_hoc_phan();
+
+COMMIT;
