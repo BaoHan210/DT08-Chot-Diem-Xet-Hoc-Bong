@@ -551,3 +551,104 @@ EXECUTE FUNCTION
     quan_ly_sinh_vien.fn_bao_ve_trang_thai_lop_hoc_phan();
 
 COMMIT;
+BEGIN;
+
+CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_chuyen_trang_thai_lop_hoc_phan(IN p_ma_lop_hp character varying, IN p_trang_thai_moi character varying)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'quan_ly_sinh_vien', 'pg_temp'
+AS $procedure$
+DECLARE
+    v_ma_hk VARCHAR(20);
+    v_trang_thai_hk VARCHAR(20);
+    v_lop_hp quan_ly_sinh_vien.lop_hoc_phan%ROWTYPE;
+BEGIN
+    IF p_ma_lop_hp IS NULL
+       OR BTRIM(p_ma_lop_hp) = ''
+    THEN
+        RAISE EXCEPTION
+            'Ma lop hoc phan khong hop le.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF p_trang_thai_moi IS NULL
+       OR p_trang_thai_moi NOT IN (
+           'MO_DANG_KY',
+           'DANG_HOC',
+           'KET_THUC'
+       )
+    THEN
+        RAISE EXCEPTION
+            'Trang thai moi khong hop le.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    SELECT ma_hk
+    INTO v_ma_hk
+    FROM quan_ly_sinh_vien.lop_hoc_phan
+    WHERE ma_lop_hp = p_ma_lop_hp;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION
+            'Lop hoc phan % khong ton tai.',
+            p_ma_lop_hp;
+    END IF;
+
+    -- Khoa hoc ky truoc.
+    SELECT trang_thai
+    INTO v_trang_thai_hk
+    FROM quan_ly_sinh_vien.hoc_ky
+    WHERE ma_hk = v_ma_hk
+    FOR UPDATE;
+
+    IF NOT FOUND
+       OR v_trang_thai_hk <> 'DANG_MO'
+    THEN
+        RAISE EXCEPTION
+            'Hoc ky khong o trang thai DANG_MO.';
+    END IF;
+
+    -- Khoa lop hoc phan.
+    SELECT *
+    INTO v_lop_hp
+    FROM quan_ly_sinh_vien.lop_hoc_phan
+    WHERE ma_lop_hp = p_ma_lop_hp
+    FOR UPDATE;
+
+    IF NOT FOUND
+       OR v_lop_hp.ma_hk IS DISTINCT FROM v_ma_hk
+    THEN
+        RAISE EXCEPTION
+            'Du lieu lop hoc phan da thay doi.';
+    END IF;
+
+    IF v_lop_hp.trang_thai = p_trang_thai_moi THEN
+        RAISE EXCEPTION
+            'Lop hoc phan da o trang thai yeu cau.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    -- Trigger se kiem tra quy tac chuyen trang thai.
+    UPDATE quan_ly_sinh_vien.lop_hoc_phan
+    SET trang_thai = p_trang_thai_moi
+    WHERE ma_lop_hp = p_ma_lop_hp;
+
+    RAISE NOTICE
+        'Lop hoc phan %: % -> %.',
+        p_ma_lop_hp,
+        v_lop_hp.trang_thai,
+        p_trang_thai_moi;
+END;
+$procedure$
+;
+
+ALTER PROCEDURE quan_ly_sinh_vien.sp_chuyen_trang_thai_lop_hoc_phan(VARCHAR, VARCHAR)
+    OWNER TO dt08_trang_thai_owner;
+
+REVOKE ALL ON PROCEDURE quan_ly_sinh_vien.sp_chuyen_trang_thai_lop_hoc_phan(VARCHAR, VARCHAR)
+    FROM PUBLIC;
+
+GRANT EXECUTE ON PROCEDURE quan_ly_sinh_vien.sp_chuyen_trang_thai_lop_hoc_phan(VARCHAR, VARCHAR)
+    TO dt08_trang_thai_executor;
+
+COMMIT;
