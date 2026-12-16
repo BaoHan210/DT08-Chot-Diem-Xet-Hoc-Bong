@@ -1,0 +1,312 @@
+# ĐT08 – Chốt điểm và xét học bổng
+
+Đồ án môn Hệ quản trị cơ sở dữ liệu, triển khai bằng **PostgreSQL 18**. Hệ thống quản lý sinh viên, môn học, lớp học phần, đăng ký học phần, chốt điểm, chốt kết quả học kỳ, điều chỉnh điểm và xét học bổng. Các quy tắc nghiệp vụ được thực hiện bằng SQL, PL/pgSQL, ràng buộc, Function, Procedure và Trigger.
+
+Mã nguồn: [DT08-Chot-Diem-Xet-Hoc-Bong](https://github.com/BaoHan210/DT08-Chot-Diem-Xet-Hoc-Bong).
+
+## 1. Thành viên nhóm
+
+| Thành viên | Phần việc chính |
+| --- | --- |
+| Phan Thị Bảo Hân | Tính và chốt điểm, bảo vệ điểm đã chốt, điều phối tích hợp |
+| Nguyễn Thị Ngọc Bình | Cấu trúc CSDL, chỉ mục, đăng ký học phần, kiểm tra thông tin sinh viên, sao lưu và phục hồi |
+| Lê Thị A Na | View, truy vấn, chốt học kỳ và quản lý trạng thái học kỳ/lớp học phần |
+| Nguyễn Thị Trinh | Dữ liệu mẫu, quy đổi điểm, điều chỉnh điểm, bảo vệ lịch sử điều chỉnh, tổng hợp kiểm thử và README |
+| Hồ Dương Thanh Việt | Xét học bổng, Materialized View, kiểm tra sĩ số và đăng ký đồng thời |
+
+## 2. Yêu cầu môi trường
+
+- PostgreSQL 18 và pgAdmin 4; có thể dùng `psql`, `pg_dump`, `pg_restore` của PostgreSQL 18.
+- Git để tải và cập nhật mã nguồn; VS Code hoặc trình soạn thảo để đọc các tệp SQL.
+- Kết nối PostgreSQL bằng tài khoản quản trị `postgres` khi triển khai cục bộ. Các tệp 05 và 06 tạo vai trò chuyên trách, cấp quyền và thiết lập chủ sở hữu đối tượng.
+- Sử dụng CSDL riêng để thử nghiệm. Không thực hiện kiểm thử phá dữ liệu trên CSDL đang sử dụng thực tế.
+
+## 3. Cấu trúc dự án
+
+```text
+DT08-Chot-Diem-Xet-Hoc-Bong/
+├── README.md
+├── database/
+│   ├── 00_create_database.sql
+│   ├── 01_schema.sql
+│   ├── 02_indexes.sql
+│   ├── 03_seed_data.sql
+│   ├── 04_functions.sql
+│   ├── 05_procedures.sql
+│   ├── 06_triggers.sql
+│   ├── 07_views.sql
+│   ├── 08_queries.sql
+│   └── 09_tests.sql
+├── backup/                  # Vị trí lưu bản sao lưu
+├── docs/                    # Tài liệu và báo cáo
+├── slides/                  # Tài liệu trình bày
+└── tests/                   # Tệp kiểm thử bổ sung (nếu có)
+```
+
+| Tệp | Chức năng |
+| --- | --- |
+| `00_create_database.sql` | Tạo CSDL và schema |
+| `01_schema.sql` | Tạo 11 bảng, khóa chính, khóa ngoại, UNIQUE, CHECK và các ràng buộc |
+| `02_indexes.sql` | Tạo 11 chỉ mục bổ sung; tổng 27 chỉ mục trên bảng |
+| `03_seed_data.sql` | Khởi tạo dữ liệu danh mục, dữ liệu mẫu và các tình huống kiểm thử |
+| `04_functions.sql` | 3 Function nghiệp vụ |
+| `05_procedures.sql` | 5 Procedure nghiệp vụ chính và phân quyền điều chỉnh điểm |
+| `06_triggers.sql` | Các Trigger bảo vệ dữ liệu, phân quyền và Procedure chuyển trạng thái lớp học phần |
+| `07_views.sql` | 1 View, 1 Materialized View và 2 chỉ mục trên Materialized View |
+| `08_queries.sql` | 6 truy vấn nghiệp vụ |
+| `09_tests.sql` | Kiểm thử tổng hợp tự động và phụ lục kiểm thử đồng thời thủ công |
+
+## 4. Cài đặt và triển khai bằng pgAdmin 4
+
+### 4.1. Tải mã nguồn
+
+```bash
+git clone https://github.com/BaoHan210/DT08-Chot-Diem-Xet-Hoc-Bong.git
+cd DT08-Chot-Diem-Xet-Hoc-Bong
+```
+
+Nếu đã clone, kiểm tra không có thay đổi chưa lưu vào Git trước khi chuyển nhánh và cập nhật:
+
+```bash
+git status
+git switch main
+git pull --ff-only origin main
+```
+
+Repository có thể yêu cầu đăng nhập và quyền truy cập GitHub của thành viên.
+
+### 4.2. Chọn tên CSDL
+
+- CSDL triển khai thông thường: `quan_ly_sinh_vien`, đúng tên trong tệp 00.
+- CSDL kiểm thử tổng hợp: `dt08_test_tong_hop`, đúng điều kiện bảo vệ trong tệp 09.
+- Cả hai sử dụng schema `quan_ly_sinh_vien`. Tên CSDL và tên schema là hai khái niệm khác nhau.
+
+**Để chạy đầy đủ quy trình kiểm thử từ 00 đến 09, nên chọn CSDL kiểm thử mới `dt08_test_tong_hop` ngay từ đầu.** Nếu tên này đã tồn tại, dùng tên thử nghiệm mới và bản sao cục bộ của tệp 09 theo mục 6. Không xóa CSDL cũ hoặc bỏ điều kiện bảo vệ để chạy cho qua.
+
+### 4.3. Thực hiện tệp 00 theo từng phần
+
+1. Mở pgAdmin 4, kết nối `Servers → PostgreSQL 18`, đăng nhập `postgres`.
+2. Nhấn chuột phải vào CSDL `postgres`, chọn **Query Tool**.
+3. Mở `database/00_create_database.sql`. Chỉ thực thi câu lệnh `CREATE DATABASE` (bôi đen câu lệnh rồi nhấn F5), với Auto-commit bật và không nằm trong `BEGIN/COMMIT`.
+
+   Nếu triển khai để kiểm thử, dùng câu lệnh tương ứng dưới đây thay cho phần tạo CSDL gốc; không lưu đè tệp 00:
+
+   ```sql
+   CREATE DATABASE dt08_test_tong_hop
+       WITH ENCODING = 'UTF8' TEMPLATE = template0;
+   ```
+
+4. Refresh mục Databases, mở Query Tool mới từ đúng CSDL vừa tạo. Chạy phần 2 và 3 của tệp 00:
+
+   ```sql
+   CREATE SCHEMA IF NOT EXISTS quan_ly_sinh_vien;
+   SET search_path TO quan_ly_sinh_vien, public;
+   ```
+
+5. Kiểm tra kết nối:
+
+   ```sql
+   SELECT current_database(), session_user, current_schema();
+   ```
+
+   CSDL phải đúng tên đã chọn, tài khoản `postgres`, schema `quan_ly_sinh_vien` (trong phiên vừa thiết lập `search_path`).
+
+Không chạy toàn bộ tệp 00 trong một Query Tool vì các phần cần thực hiện trên hai kết nối khác nhau.
+
+### 4.4. Chạy các tệp còn lại theo thứ tự
+
+Trong Query Tool của CSDL mới, dùng **Open File** (`Ctrl + O`) để mở từng tệp và nhấn F5 một lần để thực thi toàn bộ (không chọn riêng một đoạn). Kiểm tra Messages không có lỗi trước khi chuyển tệp.
+
+```text
+01_schema.sql → 02_indexes.sql → 03_seed_data.sql → 04_functions.sql
+→ 05_procedures.sql → 06_triggers.sql → 07_views.sql → 08_queries.sql
+→ 09_tests.sql (chỉ trên CSDL kiểm thử)
+```
+
+Các tệp 01–03, 07 không phải quy trình cập nhật lặp lại trên CSDL đã triển khai. Không chạy lại seed nếu đã có dữ liệu mẫu. Nếu cần thử lại toàn bộ từ đầu, chuẩn bị CSDL thử nghiệm mới.
+
+## 5. Dữ liệu và nghiệp vụ
+
+### 5.1. Dữ liệu nền
+
+| Bảng | Số bản ghi sau seed |
+| --- | ---: |
+| `lop` | 5 |
+| `sinh_vien` | 42 |
+| `mon_hoc` | 25 |
+| `hoc_ky` | 3 |
+| `lop_hoc_phan` | 13 |
+| `bang_quy_doi_diem` | 8 |
+| `dang_ky_hoc_phan` | 256 |
+| `ket_qua_hoc_ky` | 0 |
+| `lich_su_dieu_chinh_diem` | 0 |
+| `dot_xet_hoc_bong` | 0 |
+| `ket_qua_xet_hoc_bong` | 0 |
+
+Dữ liệu cá nhân là dữ liệu mô phỏng. Có các tình huống học mới, học lại, cải thiện, hủy/rút học phần, đạt/không đạt và xét học bổng. HK01 và HK02 có dữ liệu đủ điều kiện chốt; HK03 chưa đủ điều kiện. Dữ liệu mẫu có các đăng ký đã chốt điểm nhưng kết quả học kỳ, lịch sử và kết quả học bổng chỉ được phát sinh khi chạy nghiệp vụ.
+
+### 5.2. Function và quy đổi điểm
+
+| Function | Chức năng |
+| --- | --- |
+| `fn_tinh_diem_hoc_phan` | Tính điểm theo trọng số của lớp học phần, làm tròn một chữ số thập phân |
+| `fn_quy_doi_diem` | Kiểm tra đầu vào 0–10, làm tròn và tra bảng quy đổi |
+| `fn_ds_du_dieu_kien_hoc_bong` | Lọc và xếp hạng sinh viên đủ điều kiện trong học kỳ đã chốt |
+
+Điểm học phần được tính từ tổng điểm thành phần nhân trọng số tương ứng chia 100. Tổng trọng số là 100%. Bảng quy đổi sau khi làm tròn:
+
+| Điểm hệ 10 | Điểm chữ | Điểm hệ 4 | Xếp loại | Đạt |
+| --- | --- | ---: | --- | --- |
+| 8.5–10.0 | A | 4.0 | Xuất sắc | Có |
+| 8.0–8.4 | B+ | 3.5 | Giỏi | Có |
+| 7.0–7.9 | B | 3.0 | Khá | Có |
+| 6.5–6.9 | C+ | 2.5 | Trung bình khá | Có |
+| 5.5–6.4 | C | 2.0 | Trung bình | Có |
+| 5.0–5.4 | D+ | 1.5 | Trung bình yếu | Có |
+| 4.0–4.9 | D | 1.0 | Yếu | Có |
+| 0.0–3.9 | F | 0.0 | Kém | Không |
+
+Ví dụ chỉ đọc dữ liệu:
+
+```sql
+SELECT quan_ly_sinh_vien.fn_tinh_diem_hoc_phan('HP02-01', 8, 9, 9);
+SELECT * FROM quan_ly_sinh_vien.fn_quy_doi_diem(8.45);
+```
+
+Kết quả quy đổi của 8.45 là A, 4.0, Xuất sắc, `true`.
+
+### 5.3. Procedure và Trigger
+
+| Procedure | Chức năng |
+| --- | --- |
+| `sp_dang_ky_hoc_phan` | Kiểm tra đăng ký trùng, trạng thái, sĩ số; khóa lớp bằng `SELECT ... FOR UPDATE` |
+| `sp_chot_diem_hoc_phan` | Tính và chốt điểm các đăng ký hợp lệ của một lớp học phần |
+| `sp_chot_hoc_ky` | Kiểm tra điều kiện, tổng hợp kết quả và chốt học kỳ |
+| `sp_dieu_chinh_diem` | Điều chỉnh điểm đã chốt, cập nhật GPA, tín chỉ và lưu lịch sử |
+| `sp_xet_hoc_bong` | Lọc, xếp hạng và lưu kết quả đợt xét theo số suất |
+| `sp_chuyen_trang_thai_lop_hoc_phan` | Chuyển trạng thái lớp học phần theo trình tự nghiệp vụ (tệp 06) |
+
+Các nhóm Trigger kiểm tra thông tin sinh viên, bảo vệ điểm đã chốt, bảo vệ lịch sử điều chỉnh, kiểm tra sĩ số, bảo vệ trạng thái học kỳ/lớp học phần. Có 7 Trigger do nhóm triển khai và các Function hỗ trợ Trigger. Vai trò chuyên trách điều chỉnh điểm và trạng thái được tạo bởi tệp 05–06; không cấp quyền quản trị cho người dùng nghiệp vụ hoặc vô hiệu hóa Trigger để sửa dữ liệu trực tiếp.
+
+Xếp hạng xét học bổng theo GPA hệ 4 giảm dần, GPA hệ 10 giảm dần, số tín chỉ đạt giảm dần và mã sinh viên tăng dần. Các điều kiện ngưỡng GPA, số tín chỉ tối thiểu, học kỳ đã chốt và trạng thái sinh viên được kiểm tra khi xét.
+
+### 5.4. View và truy vấn
+
+- `v_ket_qua_hoc_tap_tong_hop`: kết quả học tập theo sinh viên và học kỳ.
+- `mv_thong_ke_xet_hoc_bong_hk`: thống kê học kỳ đã chốt; cần làm mới khi dữ liệu nguồn thay đổi.
+- `08_queries.sql`: danh sách sinh viên theo lớp, lớp học phần theo học kỳ, kết quả của sinh viên, thống kê điểm/tín chỉ, danh sách không đạt và xếp hạng xét học bổng.
+
+```sql
+REFRESH MATERIALIZED VIEW quan_ly_sinh_vien.mv_thong_ke_xet_hoc_bong_hk;
+SELECT * FROM quan_ly_sinh_vien.mv_thong_ke_xet_hoc_bong_hk;
+```
+
+Trên dữ liệu mới seed, View/Materialized View kết quả học kỳ có thể chưa có bản ghi vì chưa chốt học kỳ. Đây không phải lỗi.
+
+## 6. Kiểm thử và nghiệm thu
+
+### 6.1. Chạy kiểm thử tự động
+
+1. Đảm bảo đã triển khai 00–08 trên CSDL thử nghiệm mới, chưa chạy các Procedure làm thay đổi dữ liệu nền.
+2. Kiểm tra `SELECT current_database(), session_user;` phải là `dt08_test_tong_hop`, `postgres`.
+3. Mở `database/09_tests.sql` trong pgAdmin 4 và nhấn F5 một lần. Kiểm tra tất cả thông báo PASS, không có FAIL/ERROR ngoài dự kiến và kết thúc bằng `ROLLBACK`.
+
+Nếu sử dụng CSDL thử nghiệm có tên khác, tạo bản sao ngoài mã nguồn bằng Git Bash (ví dụ tên đã tạo là `dt08_cv16_test`):
+
+```bash
+sed 's/dt08_test_tong_hop/dt08_cv16_test/g' database/09_tests.sql > ../09_tests_cv16_local.sql
+```
+
+Mở bản sao đó bằng Query Tool của đúng CSDL thử nghiệm mới. Không dùng bản sao cho CSDL thực tế; không lưu đè hoặc commit bản sửa tên cục bộ. Điều chỉnh tên tương ứng trong phần tạo CSDL của tệp 00 và trong bản sao tệp 09, giữ nguyên các ca kiểm thử và điều kiện bảo vệ còn lại.
+
+| Nhóm | Số nhóm kiểm thử |
+| --- | ---: |
+| Bình – Thông tin sinh viên | 4 |
+| Na – Trạng thái học kỳ/lớp học phần | 10 |
+| Việt – Đăng ký và sĩ số | 6 |
+| Hân – Tính/chốt điểm, rollback, Materialized View | 7 |
+| Trinh – Quy đổi điểm | 5 |
+| Trinh – Bảo vệ lịch sử | 11 |
+| Trinh – Điều chỉnh điểm | 3 |
+| Tích hợp xét học bổng | 3 |
+| **Tổng** | **49** |
+
+Kết quả kiểm thử tổng hợp đã ghi nhận ngày 12/12/2026 trên PostgreSQL 18: **49/49 nhóm đạt**, thời gian thực thi tại lần chạy đó là 249 ms. Trong nhóm quy đổi có 101 giá trị điểm, 10 ca làm tròn và 3 đầu vào sai. Đây là kết quả của lần chạy đã lưu log, không phải kết quả tự động bảo đảm cho mọi lần triển khai.
+
+Các nhóm dùng SAVEPOINT và hoàn tác dữ liệu kiểm thử. Sequence/identity có thể tăng dù đã ROLLBACK. Khi gặp lỗi, dừng lại, chạy riêng `ROLLBACK;` trên phiên bị lỗi và kiểm tra nguyên nhân đầu tiên; không bỏ qua ca thất bại.
+
+### 6.2. Kiểm thử đồng thời
+
+Phụ lục ở cuối `09_tests.sql` chứa hướng dẫn cho hai Query Tool độc lập (các câu lệnh được đặt trong comment, không tự chạy khi nhấn F5). Làm theo từng khối trên CSDL thử nghiệm, kiểm tra điều kiện nền trước khi thực hiện và hoàn nguyên sau thử nghiệm. Mục tiêu: hai sinh viên tranh một chỗ cuối, một đăng ký thành công và đăng ký còn lại bị từ chối vì đủ sĩ số. Lỗi timeout không được tính là PASS.
+
+Kết quả kiểm thử đồng thời riêng của Việt không tính vào 49 nhóm tự động. Lưu riêng minh chứng của hai phiên nếu chạy lại trên phiên bản tích hợp.
+
+### 6.3. Kiểm tra đối tượng và dữ liệu sau triển khai
+
+```sql
+SELECT c.relkind, COUNT(*) AS so_doi_tuong
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'quan_ly_sinh_vien' AND c.relkind IN ('r','v','m')
+GROUP BY c.relkind ORDER BY c.relkind;
+
+SELECT c.relkind, COUNT(*) AS so_chi_muc
+FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'quan_ly_sinh_vien'
+GROUP BY c.relkind ORDER BY c.relkind;
+
+SELECT p.prokind, COUNT(*) AS so_routine
+FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'quan_ly_sinh_vien'
+GROUP BY p.prokind ORDER BY p.prokind;
+
+SELECT COUNT(*) AS so_trigger
+FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'quan_ly_sinh_vien' AND NOT t.tgisinternal;
+```
+
+Kỳ vọng: 11 bảng (`r`), 1 View (`v`), 1 Materialized View (`m`); 27 chỉ mục trên bảng và 2 trên Materialized View; 6 Procedure (`p`), 3 Function nghiệp vụ cùng 6 Function hỗ trợ Trigger (`f`, tổng 9); 7 Trigger không nội bộ. Đối chiếu số lượng bản ghi ở mục 5.1 trên CSDL mới hoặc sau khi bộ kiểm thử tự động hoàn tác thành công. Lưu ảnh/log thực tế.
+
+## 7. Sao lưu và phục hồi (CV17)
+
+Sử dụng định dạng **Custom**. Chỉ sao lưu/khôi phục CSDL thuộc quyền quản lý của nhóm. Các bước dưới đây là hướng dẫn, không phải xác nhận CV17 đã hoàn thành.
+
+### 7.1. Bằng pgAdmin 4
+
+- Backup: chuột phải vào CSDL nguồn → **Backup...** → chọn đường dẫn tệp `.backup`, Format **Custom** → Backup. Lưu log thành công.
+- Restore: tạo CSDL đích mới, trống; chuột phải vào CSDL đích → **Restore...** → chọn tệp `.backup`, định dạng Custom hoặc Custom/tar → Restore.
+- Giữ thông tin chủ sở hữu và quyền như thiết kế. Các role của PostgreSQL là đối tượng toàn cụm và không nằm trong bản dump của một CSDL. Khi restore trên máy khác, quản trị viên cần chuẩn bị đúng các role và quyền theo tệp 05–06 trước khi restore; không thay bằng role superuser cho nghiệp vụ.
+
+### 7.2. Bằng dòng lệnh
+
+Ví dụ chạy ở thư mục gốc repository, với công cụ PostgreSQL 18 đã có trong PATH và kết nối máy cục bộ:
+
+```bash
+pg_dump -h localhost -p 5432 -U postgres -Fc -f backup/dt08.backup quan_ly_sinh_vien
+createdb -h localhost -p 5432 -U postgres dt08_restore_test
+pg_restore -h localhost -p 5432 -U postgres --exit-on-error --single-transaction -d dt08_restore_test backup/dt08.backup
+```
+
+Thay `quan_ly_sinh_vien` bằng đúng tên CSDL nguồn thực tế. Nhập mật khẩu khi công cụ yêu cầu, không đưa mật khẩu vào README hoặc Git. Không triển khai các bảng trước khi restore vào CSDL đích trống; không dùng tùy chọn xóa đối tượng trên CSDL đang sử dụng.
+
+Sau restore, đối chiếu cấu trúc, dữ liệu, khóa, ràng buộc, chỉ mục, Function/Procedure/Trigger, View và truy vấn với CSDL nguồn; kiểm tra quyền sở hữu và quyền thực thi. Số bản ghi phục hồi phải khớp nguồn tại thời điểm sao lưu, không mặc định bằng số liệu seed nếu nguồn đã phát sinh nghiệp vụ. Lưu tệp sao lưu và ảnh/log theo CV17. Không đưa bản sao lưu chứa dữ liệu thật hay bí mật lên GitHub.
+
+## 8. Lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| `25P02` – current transaction is aborted | Chạy riêng `ROLLBACK;` trong đúng phiên Query Tool, tìm lỗi gốc rồi khắc phục |
+| `relation already exists` | Đã có đối tượng hoặc chạy lặp script; kiểm tra CSDL và không xóa bảng tùy tiện |
+| `CREATE DATABASE cannot run inside a transaction block` | Chạy riêng câu CREATE DATABASE trên CSDL postgres, ngoài giao dịch |
+| Tệp 09 từ chối tên CSDL | Dùng CSDL thử đúng tên hoặc bản sao cục bộ theo mục 6.1 |
+| Không tìm thấy schema/bảng | Kiểm tra tên kết nối, thứ tự chạy và search_path; dùng tên schema đầy đủ |
+| Lỗi quyền hoặc role khi cài/restore | Dùng tài khoản quản trị để triển khai, kiểm tra role và quyền theo tệp 05–06 |
+| Materialized View chưa cập nhật | Thực hiện REFRESH sau khi dữ liệu nguồn thay đổi |
+| Có 29 chỉ mục thay vì 27 | Tách 27 chỉ mục trên bảng và 2 chỉ mục trên Materialized View |
+
+## 9. Ghi chú phiên bản và tài liệu
+
+README được đối chiếu với mã nguồn tại commit `bdd01ff` và bản thiết kế CSDL cuối cùng. Số liệu kiểm thử là kết quả đã ghi nhận, cần chạy lại khi mã nghiệp vụ thay đổi. Ở phiên bản này các Function nghiệp vụ đã tồn tại, nhưng không nên suy ra mọi Procedure đều gọi trực tiếp các Function tương ứng; việc đồng bộ triển khai với bản thiết kế cần được nhóm rà soát khi chỉnh sửa nghiệp vụ.
+
+Tài liệu tham khảo: bản thiết kế CSDL cuối cùng của nhóm; tài liệu PostgreSQL 18 tại <https://www.postgresql.org/docs/18/>; tài liệu pgAdmin 4 tại <https://www.pgadmin.org/docs/>.
