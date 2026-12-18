@@ -1,4 +1,4 @@
--- DT08 - 09_tests.sql - Tong hop kiem thu (Trinh)
+-- DT08 - 09_tests.sql - Tong hop kiem thu (Trinh,Việt)
 -- Chay TOAN BO bang pgAdmin 4, F5 mot lan, PostgreSQL 18.
 -- Chi tren database dt08_test_tong_hop moi, tai khoan postgres.
 -- Chay 01_schema -> 02_indexes -> 03_seed_data -> 04_functions ->
@@ -445,33 +445,38 @@ BEGIN
         IF SQLERRM <> 'Diem thanh phan khong duoc de trong.' THEN RAISE; END IF;
     END;
     RAISE NOTICE 'PASS HAN02: chan diem thieu';
-    -- Tao 2 dang ky chua chot trong lop da ket thuc de test rollback giua vong lap.
-    UPDATE dang_ky_hoc_phan SET diem_giua_ky=9,diem_cuoi_ky=9 WHERE ma_sv='SV005' AND ma_lop_hp='HP03-04';
-    INSERT INTO dang_ky_hoc_phan(ma_sv,ma_lop_hp,loai_dang_ky,trang_thai,diem_chuyen_can)
-    VALUES ('SV042','HP03-04','HOC_MOI','DA_DANG_KY',8);
-    SELECT jsonb_agg(to_jsonb(d) ORDER BY ma_dk) INTO v_old FROM dang_ky_hoc_phan d WHERE ma_lop_hp='HP03-04';
+    -- Tao lop test MO_DANG_KY, dang ky truoc khi dong lop.
+    -- Trigger ra soat 18/12 chan INSERT truc tiep vao lop da dong.
+    INSERT INTO lop_hoc_phan(ma_lop_hp,ma_mh,ma_hk,si_so_toi_da,trang_thai)
+    VALUES ('TR_HAN_HP','MH10','HK03',45,'MO_DANG_KY');
+    INSERT INTO dang_ky_hoc_phan(ma_sv,ma_lop_hp,loai_dang_ky,trang_thai,diem_chuyen_can,diem_giua_ky,diem_cuoi_ky)
+    VALUES ('SV005','TR_HAN_HP','HOC_MOI','DA_DANG_KY',8,9,9),
+           ('SV042','TR_HAN_HP','HOC_MOI','DA_DANG_KY',8,NULL,NULL);
+    CALL sp_chuyen_trang_thai_lop_hoc_phan('TR_HAN_HP','DANG_HOC');
+    CALL sp_chuyen_trang_thai_lop_hoc_phan('TR_HAN_HP','KET_THUC');
+    SELECT jsonb_agg(to_jsonb(d) ORDER BY ma_dk) INTO v_old FROM dang_ky_hoc_phan d WHERE ma_lop_hp='TR_HAN_HP';
     BEGIN
-        CALL sp_chot_diem_hoc_phan('HP03-04');
+        CALL sp_chot_diem_hoc_phan('TR_HAN_HP');
         RAISE EXCEPTION 'FAIL HAN03';
     EXCEPTION WHEN SQLSTATE 'P0001' THEN
         IF SQLERRM NOT LIKE '%SV042 chưa có đủ điểm thành phần.%' THEN RAISE; END IF;
     END;
-    SELECT jsonb_agg(to_jsonb(d) ORDER BY ma_dk) INTO v_new FROM dang_ky_hoc_phan d WHERE ma_lop_hp='HP03-04';
+    SELECT jsonb_agg(to_jsonb(d) ORDER BY ma_dk) INTO v_new FROM dang_ky_hoc_phan d WHERE ma_lop_hp='TR_HAN_HP';
     IF v_new IS DISTINCT FROM v_old THEN RAISE EXCEPTION 'FAIL HAN03: rollback'; END IF;
     RAISE NOTICE 'PASS HAN03: rollback khi chot diem thieu thanh phan';
-    UPDATE dang_ky_hoc_phan SET diem_giua_ky=9,diem_cuoi_ky=9 WHERE ma_sv='SV042' AND ma_lop_hp='HP03-04';
-    CALL sp_chot_diem_hoc_phan('HP03-04');
-    IF (SELECT count(*) FROM dang_ky_hoc_phan WHERE ma_lop_hp='HP03-04' AND da_chot_diem AND diem_hoc_phan=8.9 AND diem_chu='A' AND diem_he_4=4 AND dat) <> 2 THEN RAISE EXCEPTION 'FAIL HAN04'; END IF;
+    UPDATE dang_ky_hoc_phan SET diem_giua_ky=9,diem_cuoi_ky=9 WHERE ma_sv='SV042' AND ma_lop_hp='TR_HAN_HP';
+    CALL sp_chot_diem_hoc_phan('TR_HAN_HP');
+    IF (SELECT count(*) FROM dang_ky_hoc_phan WHERE ma_lop_hp='TR_HAN_HP' AND da_chot_diem AND diem_hoc_phan=8.9 AND diem_chu='A' AND diem_he_4=4 AND dat) <> 2 THEN RAISE EXCEPTION 'FAIL HAN04'; END IF;
     RAISE NOTICE 'PASS HAN04: chot diem hop le';
     BEGIN
-        UPDATE dang_ky_hoc_phan SET diem_cuoi_ky=7 WHERE ma_sv='SV005' AND ma_lop_hp='HP03-04';
+        UPDATE dang_ky_hoc_phan SET diem_cuoi_ky=7 WHERE ma_sv='SV005' AND ma_lop_hp='TR_HAN_HP';
         RAISE EXCEPTION 'FAIL HAN05';
     EXCEPTION WHEN check_violation THEN
         IF SQLERRM NOT LIKE 'Diem da chot chi duoc thay doi%' THEN RAISE; END IF;
     END;
     RAISE NOTICE 'PASS HAN05: chan sua diem da chot';
     BEGIN
-        UPDATE dang_ky_hoc_phan SET da_chot_diem=false WHERE ma_sv='SV005' AND ma_lop_hp='HP03-04';
+        UPDATE dang_ky_hoc_phan SET da_chot_diem=false WHERE ma_sv='SV005' AND ma_lop_hp='TR_HAN_HP';
         RAISE EXCEPTION 'FAIL HAN06';
     EXCEPTION WHEN check_violation THEN
         IF SQLERRM <> 'Khong duoc huy trang thai chot diem.' THEN RAISE; END IF;
@@ -516,6 +521,10 @@ BEGIN
     END LOOP;
     RAISE NOTICE 'PASS TRINH03: 3/3 dau vao sai';
     BEGIN
+        -- Co lap Function: tam tat hai trigger trong subtransaction test.
+        -- Ngoai le mong doi tu Function se rollback ca DDL va du lieu sai.
+        ALTER TABLE bang_quy_doi_diem DISABLE TRIGGER trg_bao_ve_muc_quy_doi_da_dung;
+        ALTER TABLE bang_quy_doi_diem DISABLE TRIGGER trg_kiem_tra_bang_quy_doi;
         UPDATE bang_quy_doi_diem SET diem_tu=8.6 WHERE diem_chu='A';
         PERFORM * FROM fn_quy_doi_diem(8.5);
         RAISE EXCEPTION 'FAIL TRINH04';
@@ -524,6 +533,10 @@ BEGIN
     END;
     RAISE NOTICE 'PASS TRINH04: phat hien khoang trong';
     BEGIN
+        -- Co lap Function: tam tat hai trigger trong subtransaction test.
+        -- Ngoai le mong doi tu Function se rollback ca DDL va du lieu sai.
+        ALTER TABLE bang_quy_doi_diem DISABLE TRIGGER trg_bao_ve_muc_quy_doi_da_dung;
+        ALTER TABLE bang_quy_doi_diem DISABLE TRIGGER trg_kiem_tra_bang_quy_doi;
         UPDATE bang_quy_doi_diem SET diem_tu=8.4 WHERE diem_chu='A';
         PERFORM * FROM fn_quy_doi_diem(8.4);
         RAISE EXCEPTION 'FAIL TRINH05';
@@ -773,6 +786,116 @@ BEGIN
     RAISE NOTICE 'KET THUC: Kiem tra du lieu nen sau cac nhom. Doi chieu tat ca PASS, khong co ERROR/FAIL.';
 END;
 $finish$;
+-- ============================================================
+-- BO SUNG CA BIEN FUNCTION (BINH) VA TRUY VAN Q07-Q12 (NA)
+-- ============================================================
+DO $$
+DECLARE
+    v_cnt integer;
+    v_tong integer;
+    v_hl integer;
+    v_huy integer;
+    v_rut integer;
+BEGIN
+    -- 1. Binh: 3 ca bien cu the (11, 10.1, 3.19)
+    BEGIN
+        PERFORM fn_tinh_diem_hoc_phan('HP02-01', 11, 9, 9);
+        RAISE EXCEPTION 'FAIL BINH-EX01: khong chan diem 11';
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+        RAISE NOTICE 'PASS BINH-EX01: chan diem thanh phan 11 (P0001)';
+    END;
+
+    BEGIN
+        PERFORM * FROM fn_quy_doi_diem(10.1);
+        RAISE EXCEPTION 'FAIL BINH-EX02: khong chan diem 10.1';
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+        RAISE NOTICE 'PASS BINH-EX02: chan diem hoc phan 10.1 (P0001)';
+    END;
+
+    BEGIN
+        PERFORM * FROM fn_ds_du_dieu_kien_hoc_bong('HK02', 3.19, 15::smallint);
+        RAISE EXCEPTION 'FAIL BINH-EX03: khong chan nguong 3.19';
+    EXCEPTION WHEN SQLSTATE '22023' THEN
+        RAISE NOTICE 'PASS BINH-EX03: chan nguong GPA 3.19 (22023)';
+    END;
+
+    -- 2. Na: Q08-Q12 tren du lieu nen (khong can chot HK02)
+    SELECT COUNT(*) INTO v_cnt FROM (
+        SELECT sv.ma_sv, sv.ho_ten, lhp.ma_hk
+        FROM sinh_vien sv
+        JOIN dang_ky_hoc_phan dk ON sv.ma_sv = dk.ma_sv
+        JOIN lop_hoc_phan lhp ON dk.ma_lop_hp = lhp.ma_lop_hp
+        WHERE dk.trang_thai = 'DA_DANG_KY'
+        GROUP BY sv.ma_sv, sv.ho_ten, lhp.ma_hk
+        HAVING COUNT(*) >= 2
+    ) t;
+    IF v_cnt <> 40 THEN RAISE EXCEPTION 'FAIL NA-Q08: ky vong 40, thuc te %', v_cnt; END IF;
+    RAISE NOTICE 'PASS NA-Q08: GROUP BY/HAVING = 40 dong';
+
+    SELECT COUNT(*) INTO v_cnt FROM (
+        SELECT dk.ma_sv FROM dang_ky_hoc_phan dk JOIN lop_hoc_phan lhp ON dk.ma_lop_hp = lhp.ma_lop_hp
+        WHERE lhp.ma_hk = 'HK01' AND dk.trang_thai = 'DA_DANG_KY'
+        UNION
+        SELECT dk.ma_sv FROM dang_ky_hoc_phan dk JOIN lop_hoc_phan lhp ON dk.ma_lop_hp = lhp.ma_lop_hp
+        WHERE lhp.ma_hk = 'HK02' AND dk.trang_thai = 'DA_DANG_KY'
+    ) t;
+    IF v_cnt <> 41 THEN RAISE EXCEPTION 'FAIL NA-Q09: ky vong 41, thuc te %', v_cnt; END IF;
+    RAISE NOTICE 'PASS NA-Q09: UNION = 41 ma SV';
+
+    SELECT COUNT(*) INTO v_cnt FROM (
+        SELECT dk.ma_sv FROM dang_ky_hoc_phan dk JOIN lop_hoc_phan lhp ON dk.ma_lop_hp = lhp.ma_lop_hp
+        WHERE lhp.ma_hk = 'HK01' AND dk.trang_thai = 'DA_DANG_KY'
+        INTERSECT
+        SELECT dk.ma_sv FROM dang_ky_hoc_phan dk JOIN lop_hoc_phan lhp ON dk.ma_lop_hp = lhp.ma_lop_hp
+        WHERE lhp.ma_hk = 'HK02' AND dk.trang_thai = 'DA_DANG_KY'
+    ) t;
+    IF v_cnt <> 8 THEN RAISE EXCEPTION 'FAIL NA-Q10: ky vong 8, thuc te %', v_cnt; END IF;
+    RAISE NOTICE 'PASS NA-Q10: INTERSECT = 8 ma SV';
+
+    SELECT COUNT(*) INTO v_cnt FROM (
+        SELECT dk.ma_sv FROM dang_ky_hoc_phan dk JOIN lop_hoc_phan lhp ON dk.ma_lop_hp = lhp.ma_lop_hp
+        WHERE lhp.ma_hk = 'HK01' AND dk.trang_thai = 'DA_DANG_KY'
+        EXCEPT
+        SELECT dk.ma_sv FROM dang_ky_hoc_phan dk JOIN lop_hoc_phan lhp ON dk.ma_lop_hp = lhp.ma_lop_hp
+        WHERE lhp.ma_hk = 'HK02' AND dk.trang_thai = 'DA_DANG_KY'
+    ) t;
+    IF v_cnt <> 0 THEN RAISE EXCEPTION 'FAIL NA-Q11: ky vong 0, thuc te %', v_cnt; END IF;
+    RAISE NOTICE 'PASS NA-Q11: EXCEPT = 0 dong';
+
+    WITH tk AS (
+        SELECT
+            COUNT(*) AS tong,
+            COUNT(*) FILTER (WHERE dk.trang_thai = 'DA_DANG_KY') AS hl,
+            COUNT(*) FILTER (WHERE dk.trang_thai = 'DA_HUY') AS huy,
+            COUNT(*) FILTER (WHERE dk.trang_thai = 'RUT_HOC_PHAN') AS rut
+        FROM dang_ky_hoc_phan dk
+    )
+    SELECT tong, hl, huy, rut INTO v_tong, v_hl, v_huy, v_rut FROM tk;
+    IF v_tong <> 256 OR v_hl <> 254 OR v_huy <> 1 OR v_rut <> 1 THEN
+        RAISE EXCEPTION 'FAIL NA-Q12: tong=%, hl=%, huy=%, rut=%', v_tong, v_hl, v_huy, v_rut;
+    END IF;
+    RAISE NOTICE 'PASS NA-Q12: CTE/FILTER (256 tong: 254 hieu luc, 1 huy, 1 rut)';
+
+    -- 3. Na: Q07 tren ket qua HK02 da chot (chay trong subtransaction nen khong anh huong du lieu nen)
+    BEGIN
+        CALL sp_chot_hoc_ky('HK02', 'Test Q07');
+        SELECT COUNT(*) INTO v_cnt
+        FROM ket_qua_hoc_ky kq
+        WHERE kq.trang_thai_chot = 'DA_CHOT'
+          AND kq.diem_tb_he_4 > (
+              SELECT AVG(kq2.diem_tb_he_4)
+              FROM ket_qua_hoc_ky kq2
+              WHERE kq2.ma_hk = kq.ma_hk AND kq2.trang_thai_chot = 'DA_CHOT'
+          );
+        IF v_cnt <> 14 THEN RAISE EXCEPTION 'FAIL NA-Q07: ky vong 14, thuc te %', v_cnt; END IF;
+        RAISE NOTICE 'PASS NA-Q07: truy van con tuong quan = 14 SV HK02';
+        -- Co tinh rollback subtransaction chot HK02 sau khi kiem tra xong
+        RAISE EXCEPTION USING ERRCODE = 'P9999';
+    EXCEPTION WHEN SQLSTATE 'P9999' THEN
+        NULL;
+    END;
+END;
+$$;
 ROLLBACK;
 
 -- ===== PHU LUC: KIEM THU DONG THOI THU CONG (KHONG TU DONG CHAY) =====
