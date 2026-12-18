@@ -734,6 +734,32 @@ BEGIN
     CALL sp_dieu_chinh_diem(v_dk,9,9,9,session_user::varchar,'TEST_BAO_TOAN');
     IF v_hb IS DISTINCT FROM (SELECT jsonb_agg(to_jsonb(h) ORDER BY ma_sv) FROM ket_qua_xet_hoc_bong h WHERE ma_dot_xet=v_dot) THEN RAISE EXCEPTION 'FAIL HB03'; END IF;
     RAISE NOTICE 'PASS HB03: bao toan ket qua hoc bong cu';
+    -- HB04: Tu choi diem trung binh toi thieu ngoai khoang cho phep
+    BEGIN
+        CALL sp_xet_hoc_bong('HK02', 3.19, 15::smallint, 2::smallint, 'TEST', v_dot);
+        RAISE EXCEPTION 'FAIL HB04: chap nhan diem trung binh khong hop le';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        NULL;
+    END;
+    RAISE NOTICE 'PASS HB04: tu choi diem trung binh toi thieu khong hop le';
+
+    -- HB05: Tu choi so tin chi toi thieu khong hop le
+    BEGIN
+        CALL sp_xet_hoc_bong('HK02', 3.20, 0::smallint, 2::smallint, 'TEST', v_dot);
+        RAISE EXCEPTION 'FAIL HB05: chap nhan so tin chi khong hop le';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        NULL;
+    END;
+    RAISE NOTICE 'PASS HB05: tu choi so tin chi toi thieu khong hop le';
+
+    -- HB06: Tu choi so suat hoc bong khong hop le
+    BEGIN
+        CALL sp_xet_hoc_bong('HK02', 3.20, 15::smallint, 0::smallint, 'TEST', v_dot);
+        RAISE EXCEPTION 'FAIL HB06: chap nhan so suat hoc bong khong hop le';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        NULL;
+    END;
+    RAISE NOTICE 'PASS HB06: tu choi so suat hoc bong khong hop le';
 END;
 $tichhop$;
 
