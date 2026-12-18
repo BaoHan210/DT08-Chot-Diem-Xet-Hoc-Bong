@@ -1,6 +1,6 @@
 
 -- ============================================================
--- CV10 - XAY DUNG 6 TRUY VAN NGHIEP VU
+-- CV10 - XAY DUNG VA HOAN THIEN 12 TRUY VAN NGHIEP VU
 -- De tai DT08: Chot diem va xet hoc bong
 -- Nguoi thuc hien: Le Thi A Na
 -- He quan tri CSDL: PostgreSQL 18
@@ -188,3 +188,154 @@ JOIN dot_xet_hoc_bong AS dx
 JOIN sinh_vien AS sv
     ON kq.ma_sv = sv.ma_sv
 ORDER BY dx.ma_dot_xet, thu_hang;
+
+-- ============================================================
+-- Q07. SINH VIEN CO GPA CAO HON TRUNG BINH HOC KY
+-- Ky thuat: Truy van con (Subquery)
+-- ============================================================
+
+SELECT
+    kq.ma_sv,
+    sv.ho_ten,
+    kq.ma_hk,
+    kq.diem_tb_he_4
+FROM ket_qua_hoc_ky AS kq
+JOIN sinh_vien AS sv
+    ON kq.ma_sv = sv.ma_sv
+WHERE kq.trang_thai_chot = 'DA_CHOT'
+    AND kq.diem_tb_he_4 > (
+        SELECT AVG(kq2.diem_tb_he_4)
+        FROM ket_qua_hoc_ky AS kq2
+        WHERE kq2.ma_hk = kq.ma_hk
+            AND kq2.trang_thai_chot = 'DA_CHOT'
+    )
+ORDER BY kq.ma_hk, kq.diem_tb_he_4 DESC, kq.ma_sv;
+
+
+-- ============================================================
+-- Q08. SINH VIEN CO TU HAI DANG KY HOC PHAN TRO LEN
+-- Ky thuat: GROUP BY va HAVING
+-- ============================================================
+
+SELECT
+    sv.ma_sv,
+    sv.ho_ten,
+    lhp.ma_hk,
+    COUNT(*) AS so_hoc_phan_dang_ky
+FROM sinh_vien AS sv
+JOIN dang_ky_hoc_phan AS dk
+    ON sv.ma_sv = dk.ma_sv
+JOIN lop_hoc_phan AS lhp
+    ON dk.ma_lop_hp = lhp.ma_lop_hp
+WHERE dk.trang_thai = 'DA_DANG_KY'
+GROUP BY sv.ma_sv, sv.ho_ten, lhp.ma_hk
+HAVING COUNT(*) >= 2
+ORDER BY lhp.ma_hk, so_hoc_phan_dang_ky DESC, sv.ma_sv;
+
+
+-- ============================================================
+-- Q09. SINH VIEN DANG KY HOC PHAN O HK01 HOAC HK02
+-- Ky thuat: UNION
+-- ============================================================
+
+SELECT dk.ma_sv
+FROM dang_ky_hoc_phan AS dk
+JOIN lop_hoc_phan AS lhp
+    ON dk.ma_lop_hp = lhp.ma_lop_hp
+WHERE lhp.ma_hk = 'HK01'
+    AND dk.trang_thai = 'DA_DANG_KY'
+
+UNION
+
+SELECT dk.ma_sv
+FROM dang_ky_hoc_phan AS dk
+JOIN lop_hoc_phan AS lhp
+    ON dk.ma_lop_hp = lhp.ma_lop_hp
+WHERE lhp.ma_hk = 'HK02'
+    AND dk.trang_thai = 'DA_DANG_KY'
+
+ORDER BY ma_sv;
+
+
+-- ============================================================
+-- Q10. SINH VIEN DANG KY HOC PHAN O CA HK01 VA HK02
+-- Ky thuat: INTERSECT
+-- ============================================================
+
+SELECT dk.ma_sv
+FROM dang_ky_hoc_phan AS dk
+JOIN lop_hoc_phan AS lhp
+    ON dk.ma_lop_hp = lhp.ma_lop_hp
+WHERE lhp.ma_hk = 'HK01'
+    AND dk.trang_thai = 'DA_DANG_KY'
+
+INTERSECT
+
+SELECT dk.ma_sv
+FROM dang_ky_hoc_phan AS dk
+JOIN lop_hoc_phan AS lhp
+    ON dk.ma_lop_hp = lhp.ma_lop_hp
+WHERE lhp.ma_hk = 'HK02'
+    AND dk.trang_thai = 'DA_DANG_KY'
+
+ORDER BY ma_sv;
+
+
+-- ============================================================
+-- Q11. SINH VIEN DANG KY O HK01 NHUNG KHONG DANG KY O HK02
+-- Ky thuat: EXCEPT
+-- ============================================================
+
+SELECT dk.ma_sv
+FROM dang_ky_hoc_phan AS dk
+JOIN lop_hoc_phan AS lhp
+    ON dk.ma_lop_hp = lhp.ma_lop_hp
+WHERE lhp.ma_hk = 'HK01'
+    AND dk.trang_thai = 'DA_DANG_KY'
+
+EXCEPT
+
+SELECT dk.ma_sv
+FROM dang_ky_hoc_phan AS dk
+JOIN lop_hoc_phan AS lhp
+    ON dk.ma_lop_hp = lhp.ma_lop_hp
+WHERE lhp.ma_hk = 'HK02'
+    AND dk.trang_thai = 'DA_DANG_KY'
+
+ORDER BY ma_sv;
+
+
+-- ============================================================
+-- Q12. THONG KE TINH HINH DANG KY HOC PHAN THEO HOC KY
+-- Ky thuat: CTE (Common Table Expression)
+-- ============================================================
+
+WITH thong_ke_dang_ky AS (
+    SELECT
+        lhp.ma_hk,
+        COUNT(*) AS tong_luot_dang_ky,
+        COUNT(*) FILTER (
+            WHERE dk.trang_thai = 'DA_DANG_KY'
+        ) AS so_dang_ky_hieu_luc,
+        COUNT(*) FILTER (
+            WHERE dk.trang_thai = 'DA_HUY'
+        ) AS so_da_huy,
+        COUNT(*) FILTER (
+            WHERE dk.trang_thai = 'RUT_HOC_PHAN'
+        ) AS so_da_rut
+    FROM dang_ky_hoc_phan AS dk
+    JOIN lop_hoc_phan AS lhp
+        ON dk.ma_lop_hp = lhp.ma_lop_hp
+    GROUP BY lhp.ma_hk
+)
+SELECT
+    hk.ma_hk,
+    hk.ten_hk,
+    COALESCE(tk.tong_luot_dang_ky, 0) AS tong_luot_dang_ky,
+    COALESCE(tk.so_dang_ky_hieu_luc, 0) AS so_dang_ky_hieu_luc,
+    COALESCE(tk.so_da_huy, 0) AS so_da_huy,
+    COALESCE(tk.so_da_rut, 0) AS so_da_rut
+FROM hoc_ky AS hk
+LEFT JOIN thong_ke_dang_ky AS tk
+    ON hk.ma_hk = tk.ma_hk
+ORDER BY hk.ngay_bat_dau;

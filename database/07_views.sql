@@ -95,3 +95,17 @@ CREATE INDEX idx_mv_tk_hb_xep_hang
 COMMENT ON MATERIALIZED VIEW mv_thong_ke_xet_hoc_bong_hk IS
     'Tong hop ket qua hoc ky da chot phuc vu thong ke va xet hoc bong';
 COMMIT;
+
+-- ============================================================
+-- HUONG DAN SU DUNG MATERIALIZED VIEW
+-- ============================================================
+-- VIEW thuong phan anh du lieu hien tai tu cac bang goc.
+-- MATERIALIZED VIEW luu du lieu tai thoi diem lam moi.
+-- Sau khi chot hoc ky hoac dieu chinh diem, can thuc hien:
+--
+-- REFRESH MATERIALIZED VIEW
+--     quan_ly_sinh_vien.mv_thong_ke_xet_hoc_bong_hk;
+--
+-- Loai hoc bong du kien chi phuc vu thong ke theo GPA.
+-- Ket qua xet hoc bong chinh thuc do sp_xet_hoc_bong xu ly
+-- theo trang thai sinh vien va tieu chi cua tung dot xet.
