@@ -8,11 +8,11 @@ Mã nguồn: [DT08-Chot-Diem-Xet-Hoc-Bong](https://github.com/BaoHan210/DT08-Cho
 
 | Thành viên | Phần việc chính |
 | --- | --- |
-| Phan Thị Bảo Hân | Tính và chốt điểm, bảo vệ điểm đã chốt, điều phối tích hợp |
-| Nguyễn Thị Ngọc Bình | Cấu trúc CSDL, chỉ mục, đăng ký học phần, kiểm tra thông tin sinh viên, sao lưu và phục hồi |
-| Lê Thị A Na | View, truy vấn, chốt học kỳ và quản lý trạng thái học kỳ/lớp học phần |
-| Nguyễn Thị Trinh | Dữ liệu mẫu, quy đổi điểm, điều chỉnh điểm, bảo vệ lịch sử điều chỉnh, tổng hợp kiểm thử và README |
-| Hồ Dương Thanh Việt | Xét học bổng, Materialized View, kiểm tra sĩ số và đăng ký đồng thời |
+| Phan Thị Bảo Hân | Tính và chốt điểm, bảo vệ điểm đã chốt, điều phối tích hợp, tổng hợp báo cáo và slide |
+| Nguyễn Thị Ngọc Bình | Cấu trúc CSDL, chỉ mục, đăng ký học phần, kiểm tra thông tin sinh viên, rà soát & kiểm thử Function (`04_functions.sql`), sao lưu và phục hồi |
+| Lê Thị A Na | View thường & Materialized View (`07_views.sql`), 12 truy vấn (`08_queries.sql`), chốt học kỳ và quản lý trạng thái học kỳ/lớp học phần |
+| Nguyễn Thị Trinh | Dữ liệu mẫu, quy đổi điểm, điều chỉnh điểm, bảo vệ lịch sử điều chỉnh, rà soát & kiểm thử Trigger (`06_triggers.sql`, `tests/TRINH_trigger_review_tests.sql`), tổng hợp kiểm thử và README |
+| Hồ Dương Thanh Việt | Xét học bổng, Materialized View, kiểm tra sĩ số và đăng ký đồng thời, kiểm thử tích hợp tổng thể (`09_tests.sql`), sao lưu/phục hồi tổng hợp (`backup/`) và hoàn thiện `README.md` |
 
 ## 2. Yêu cầu môi trường
 
@@ -37,10 +37,13 @@ DT08-Chot-Diem-Xet-Hoc-Bong/
 │   ├── 07_views.sql
 │   ├── 08_queries.sql
 │   └── 09_tests.sql
-├── backup/                  # Vị trí lưu bản sao lưu
-├── docs/                    # Tài liệu và báo cáo
-├── slides/                  # Tài liệu trình bày
-└── tests/                   # Tệp kiểm thử bổ sung (nếu có)
+├── backup/
+│   ├── DT08_CV17_co_du_lieu.backup      # Bản sao lưu dữ liệu nền CV17
+│   └── DT08_tonghop_backup.backup        # Bản sao lưu tổng hợp mới nhất (định dạng Custom)
+├── docs/                                 # Tài liệu, báo cáo và ảnh minh chứng
+├── slides/                               # Tài liệu trình bày
+└── tests/
+    └── TRINH_trigger_review_tests.sql    # Tệp kiểm thử chuyên sâu 45 ca Trigger
 ```
 
 | Tệp | Chức năng |
@@ -49,19 +52,20 @@ DT08-Chot-Diem-Xet-Hoc-Bong/
 | `01_schema.sql` | Tạo 11 bảng, khóa chính, khóa ngoại, UNIQUE, CHECK và các ràng buộc |
 | `02_indexes.sql` | Tạo 11 chỉ mục bổ sung; tổng 27 chỉ mục trên bảng |
 | `03_seed_data.sql` | Khởi tạo dữ liệu danh mục, dữ liệu mẫu và các tình huống kiểm thử |
-| `04_functions.sql` | 3 Function nghiệp vụ |
+| `04_functions.sql` | 3 Function nghiệp vụ (`STABLE`) |
 | `05_procedures.sql` | 5 Procedure nghiệp vụ chính và phân quyền điều chỉnh điểm |
 | `06_triggers.sql` | Các Trigger bảo vệ dữ liệu, phân quyền và Procedure chuyển trạng thái lớp học phần |
 | `07_views.sql` | 1 View, 1 Materialized View và 2 chỉ mục trên Materialized View |
-| `08_queries.sql` | 6 truy vấn nghiệp vụ |
-| `09_tests.sql` | Kiểm thử tổng hợp tự động và phụ lục kiểm thử đồng thời thủ công |
+| `08_queries.sql` | 12 truy vấn nghiệp vụ (`Q01–Q12`) |
+| `09_tests.sql` | Kiểm thử tổng hợp tự động (đã tích hợp patch của Trinh) và phụ lục kiểm thử đồng thời thủ công |
+| `tests/TRINH_trigger_review_tests.sql` | Bộ kiểm thử chuyên sâu 45 ca Trigger (`PASS=45/45; FAIL=0`) |
 
 ## 4. Cài đặt và triển khai bằng pgAdmin 4
 
 ### 4.1. Tải mã nguồn
 
 ```bash
-git clone https://github.com/BaoHan210/DT08-Chot-Diem-Xet-Hoc-Bong.git
+git clone [https://github.com/BaoHan210/DT08-Chot-Diem-Xet-Hoc-Bong.git](https://github.com/BaoHan210/DT08-Chot-Diem-Xet-Hoc-Bong.git)
 cd DT08-Chot-Diem-Xet-Hoc-Bong
 ```
 
@@ -91,23 +95,23 @@ Repository có thể yêu cầu đăng nhập và quyền truy cập GitHub củ
 
    Nếu triển khai để kiểm thử, dùng câu lệnh tương ứng dưới đây thay cho phần tạo CSDL gốc; không lưu đè tệp 00:
 
-   ```sql
-   CREATE DATABASE dt08_test_tong_hop
-       WITH ENCODING = 'UTF8' TEMPLATE = template0;
-   ```
+```sql
+CREATE DATABASE dt08_test_tong_hop
+    WITH ENCODING = 'UTF8' TEMPLATE = template0;
+```
 
 4. Refresh mục Databases, mở Query Tool mới từ đúng CSDL vừa tạo. Chạy phần 2 và 3 của tệp 00:
 
-   ```sql
-   CREATE SCHEMA IF NOT EXISTS quan_ly_sinh_vien;
-   SET search_path TO quan_ly_sinh_vien, public;
-   ```
+```sql
+CREATE SCHEMA IF NOT EXISTS quan_ly_sinh_vien;
+SET search_path TO quan_ly_sinh_vien, public;
+```
 
 5. Kiểm tra kết nối:
 
-   ```sql
-   SELECT current_database(), session_user, current_schema();
-   ```
+```sql
+SELECT current_database(), session_user, current_schema();
+```
 
    CSDL phải đúng tên đã chọn, tài khoản `postgres`, schema `quan_ly_sinh_vien` (trong phiên vừa thiết lập `search_path`).
 
@@ -147,11 +151,11 @@ Dữ liệu cá nhân là dữ liệu mô phỏng. Có các tình huống học 
 
 ### 5.2. Function và quy đổi điểm
 
-| Function | Chức năng |
-| --- | --- |
-| `fn_tinh_diem_hoc_phan` | Tính điểm theo trọng số của lớp học phần, làm tròn một chữ số thập phân |
-| `fn_quy_doi_diem` | Kiểm tra đầu vào 0–10, làm tròn và tra bảng quy đổi |
-| `fn_ds_du_dieu_kien_hoc_bong` | Lọc và xếp hạng sinh viên đủ điều kiện trong học kỳ đã chốt |
+| Function | Mức độ ổn định | Chức năng |
+| --- | --- | --- |
+| `fn_tinh_diem_hoc_phan` | `STABLE` | Tính điểm theo trọng số của lớp học phần, làm tròn một chữ số thập phân |
+| `fn_quy_doi_diem` | `STABLE` | Kiểm tra đầu vào 0–10, làm tròn và tra bảng quy đổi |
+| `fn_ds_du_dieu_kien_hoc_bong` | `STABLE` | Lọc và xếp hạng sinh viên đủ điều kiện trong học kỳ đã chốt |
 
 Điểm học phần được tính từ tổng điểm thành phần nhân trọng số tương ứng chia 100. Tổng trọng số là 100%. Bảng quy đổi sau khi làm tròn:
 
@@ -193,8 +197,8 @@ Xếp hạng xét học bổng theo GPA hệ 4 giảm dần, GPA hệ 10 giảm 
 ### 5.4. View và truy vấn
 
 - `v_ket_qua_hoc_tap_tong_hop`: kết quả học tập theo sinh viên và học kỳ.
-- `mv_thong_ke_xet_hoc_bong_hk`: thống kê học kỳ đã chốt; cần làm mới khi dữ liệu nguồn thay đổi.
-- `08_queries.sql`: danh sách sinh viên theo lớp, lớp học phần theo học kỳ, kết quả của sinh viên, thống kê điểm/tín chỉ, danh sách không đạt và xếp hạng xét học bổng.
+- `mv_thong_ke_xet_hoc_bong_hk`: thống kê học kỳ đã chốt; cần làm mới khi dữ liệu nguồn thay đổi (đã kiểm chứng từ `0 → 40` dòng sau `REFRESH`).
+- `08_queries.sql`: 12 truy vấn nghiệp vụ (`Q01–Q12`), gồm: danh sách sinh viên theo lớp (`Q01`), lớp học phần theo học kỳ (`Q02`), kết quả của sinh viên (`Q03`), thống kê điểm/tín chỉ (`Q04`), danh sách không đạt (`Q05`), xếp hạng xét học bổng (`Q06`), truy vấn con tương quan (`Q07`), `GROUP BY / HAVING` (`Q08`), `UNION` (`Q09`), `INTERSECT` (`Q10`), `EXCEPT` (`Q11`), và `CTE / FILTER` (`Q12`).
 
 ```sql
 REFRESH MATERIALIZED VIEW quan_ly_sinh_vien.mv_thong_ke_xet_hoc_bong_hk;
@@ -210,6 +214,7 @@ Trên dữ liệu mới seed, View/Materialized View kết quả học kỳ có 
 1. Đảm bảo đã triển khai 00–08 trên CSDL thử nghiệm mới, chưa chạy các Procedure làm thay đổi dữ liệu nền.
 2. Kiểm tra `SELECT current_database(), session_user;` phải là `dt08_test_tong_hop`, `postgres`.
 3. Mở `database/09_tests.sql` trong pgAdmin 4 và nhấn F5 một lần. Kiểm tra tất cả thông báo PASS, không có FAIL/ERROR ngoài dự kiến và kết thúc bằng `ROLLBACK`.
+4. Kiểm thử chuyên sâu Trigger: tạo CSDL độc lập `dt08_trigger_review` (đã triển khai `01` → `07`), mở `tests/TRINH_trigger_review_tests.sql` và nhấn F5.
 
 Nếu sử dụng CSDL thử nghiệm có tên khác, tạo bản sao ngoài mã nguồn bằng Git Bash (ví dụ tên đã tạo là `dt08_cv16_test`):
 
@@ -219,19 +224,22 @@ sed 's/dt08_test_tong_hop/dt08_cv16_test/g' database/09_tests.sql > ../09_tests_
 
 Mở bản sao đó bằng Query Tool của đúng CSDL thử nghiệm mới. Không dùng bản sao cho CSDL thực tế; không lưu đè hoặc commit bản sửa tên cục bộ. Điều chỉnh tên tương ứng trong phần tạo CSDL của tệp 00 và trong bản sao tệp 09, giữ nguyên các ca kiểm thử và điều kiện bảo vệ còn lại.
 
-| Nhóm | Số nhóm kiểm thử |
-| --- | ---: |
-| Bình – Thông tin sinh viên | 4 |
-| Na – Trạng thái học kỳ/lớp học phần | 10 |
-| Việt – Đăng ký và sĩ số | 6 |
-| Hân – Tính/chốt điểm, rollback, Materialized View | 7 |
-| Trinh – Quy đổi điểm | 5 |
-| Trinh – Bảo vệ lịch sử | 11 |
-| Trinh – Điều chỉnh điểm | 3 |
-| Tích hợp xét học bổng | 3 |
-| **Tổng** | **49** |
+| Nhóm | Số nhóm kiểm thử | Trạng thái |
+| --- | ---: | --- |
+| Bình – Thông tin sinh viên (`BINH01–04`) | 4 | `PASS=4/4` |
+| Na – Trạng thái học kỳ/lớp học phần (`KT01–10`) | 10 | `PASS=10/10, FAIL=0/10` |
+| Việt – Đăng ký và sĩ số (`VIET-TC1–4`, `VIET05–06`) | 6 | `PASS` toàn bộ |
+| Hân – Tính/chốt điểm, rollback, Materialized View (`HAN01–07`) | 7 | `PASS` toàn bộ |
+| Trinh – Quy đổi điểm (`TRINH01–05`) | 5 | `PASS` toàn bộ |
+| Trinh – Bảo vệ lịch sử (`TRINH-LS01–11`) | 11 | `PASS` toàn bộ |
+| Trinh – Điều chỉnh điểm (`TRINH06–08`) | 3 | `PASS` toàn bộ |
+| Tích hợp xét học bổng (`HB01–06`) | 3 | `PASS` toàn bộ |
+| **Tổng tự động trong `09_tests.sql`** | **49** | **100% PASS** |
+| **Kiểm thử chuyên sâu Trigger (`TRINH_trigger_review_tests.sql`)** | **45** | **`PASS=45/45; FAIL=0`** |
+| **Kiểm thử thủ công Truy vấn & VIEW (Na)** | **12** | **12/12 PASS** |
+| **Kiểm thử thủ công Function (Bình)** | **11** | **11/11 PASS** |
 
-Kết quả kiểm thử tổng hợp đã ghi nhận ngày 12/12/2026 trên PostgreSQL 18: **49/49 nhóm đạt**, thời gian thực thi tại lần chạy đó là 249 ms. Trong nhóm quy đổi có 101 giá trị điểm, 10 ca làm tròn và 3 đầu vào sai. Đây là kết quả của lần chạy đã lưu log, không phải kết quả tự động bảo đảm cho mọi lần triển khai.
+Kết quả kiểm thử tổng hợp cập nhật ngày 18/12/2026 trên PostgreSQL 18: **49/49 nhóm tự động đạt**, **45/45 ca Trigger đạt**, **12/12 truy vấn `Q01–Q12` & 2 VIEW đạt** và **11/11 ca Function đạt**. Trong nhóm quy đổi có 101 giá trị điểm, 10 ca làm tròn và 3 đầu vào sai.
 
 Các nhóm dùng SAVEPOINT và hoàn tác dữ liệu kiểm thử. Sequence/identity có thể tăng dù đã ROLLBACK. Khi gặp lỗi, dừng lại, chạy riêng `ROLLBACK;` trên phiên bị lỗi và kiểm tra nguyên nhân đầu tiên; không bỏ qua ca thất bại.
 
@@ -268,14 +276,27 @@ WHERE n.nspname = 'quan_ly_sinh_vien' AND NOT t.tgisinternal;
 
 Kỳ vọng: 11 bảng (`r`), 1 View (`v`), 1 Materialized View (`m`); 27 chỉ mục trên bảng và 2 trên Materialized View; 6 Procedure (`p`), 3 Function nghiệp vụ cùng 6 Function hỗ trợ Trigger (`f`, tổng 9); 7 Trigger không nội bộ. Đối chiếu số lượng bản ghi ở mục 5.1 trên CSDL mới hoặc sau khi bộ kiểm thử tự động hoàn tác thành công. Lưu ảnh/log thực tế.
 
-## 7. Sao lưu và phục hồi (CV17)
+Kiểm tra nhanh dữ liệu sau phục hồi trên `dt08_restore_tonghop`:
 
-Sử dụng định dạng **Custom**. Chỉ sao lưu/khôi phục CSDL thuộc quyền quản lý của nhóm. Các bước dưới đây là hướng dẫn, không phải xác nhận CV17 đã hoàn thành.
+```sql
+SET search_path TO quan_ly_sinh_vien, pg_catalog;
+SELECT
+  (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'quan_ly_sinh_vien' AND table_type = 'BASE TABLE') AS so_bang,
+  (SELECT COUNT(*) FROM sinh_vien) AS so_sv,
+  (SELECT COUNT(*) FROM mon_hoc) AS so_mon,
+  (SELECT COUNT(*) FROM dang_ky_hoc_phan) AS so_dang_ky;
+```
+
+Kết quả xác nhận: **`so_bang = 11`**, **`so_sv = 42`**, **`so_mon = 25`**, **`so_dang_ky = 256`**.
+
+## 7. Sao lưu và phục hồi (CV17 & Tổng hợp)
+
+Sử dụng định dạng **Custom**. Chỉ sao lưu/khôi phục CSDL thuộc quyền quản lý của nhóm. Bản sao lưu tổng hợp mới nhất đã được kiểm chứng phục hồi thành công tại `backup/DT08_tonghop_backup.backup`.
 
 ### 7.1. Bằng pgAdmin 4
 
-- Backup: chuột phải vào CSDL nguồn → **Backup...** → chọn đường dẫn tệp `.backup`, Format **Custom** → Backup. Lưu log thành công.
-- Restore: tạo CSDL đích mới, trống; chuột phải vào CSDL đích → **Restore...** → chọn tệp `.backup`, định dạng Custom hoặc Custom/tar → Restore.
+- **Backup:** chuột phải vào CSDL nguồn (`dt08_test_tong_hop`) → **Backup...** → chọn đường dẫn tệp `backup/DT08_tonghop_backup.backup`, Format **Custom** → Backup. Lưu log thành công (`Process completed`).
+- **Restore:** tạo CSDL đích mới, trống (`dt08_restore_tonghop`); chuột phải vào CSDL đích → **Restore...** → chọn tệp `backup/DT08_tonghop_backup.backup`, định dạng Custom hoặc Custom/tar → Restore. Lưu log thành công (`Process completed`) và đối chiếu số liệu ở mục 6.3.
 - Giữ thông tin chủ sở hữu và quyền như thiết kế. Các role của PostgreSQL là đối tượng toàn cụm và không nằm trong bản dump của một CSDL. Khi restore trên máy khác, quản trị viên cần chuẩn bị đúng các role và quyền theo tệp 05–06 trước khi restore; không thay bằng role superuser cho nghiệp vụ.
 
 ### 7.2. Bằng dòng lệnh
@@ -283,12 +304,12 @@ Sử dụng định dạng **Custom**. Chỉ sao lưu/khôi phục CSDL thuộc 
 Ví dụ chạy ở thư mục gốc repository, với công cụ PostgreSQL 18 đã có trong PATH và kết nối máy cục bộ:
 
 ```bash
-pg_dump -h localhost -p 5432 -U postgres -Fc -f backup/dt08.backup quan_ly_sinh_vien
-createdb -h localhost -p 5432 -U postgres dt08_restore_test
-pg_restore -h localhost -p 5432 -U postgres --exit-on-error --single-transaction -d dt08_restore_test backup/dt08.backup
+pg_dump -h localhost -p 5432 -U postgres -Fc -f backup/DT08_tonghop_backup.backup dt08_test_tong_hop
+createdb -h localhost -p 5432 -U postgres dt08_restore_tonghop
+pg_restore -h localhost -p 5432 -U postgres --exit-on-error --single-transaction -d dt08_restore_tonghop backup/DT08_tonghop_backup.backup
 ```
 
-Thay `quan_ly_sinh_vien` bằng đúng tên CSDL nguồn thực tế. Nhập mật khẩu khi công cụ yêu cầu, không đưa mật khẩu vào README hoặc Git. Không triển khai các bảng trước khi restore vào CSDL đích trống; không dùng tùy chọn xóa đối tượng trên CSDL đang sử dụng.
+Thay tên CSDL nguồn thực tế nếu cần. Nhập mật khẩu khi công cụ yêu cầu, không đưa mật khẩu vào README hoặc Git. Không triển khai các bảng trước khi restore vào CSDL đích trống; không dùng tùy chọn xóa đối tượng trên CSDL đang sử dụng.
 
 Sau restore, đối chiếu cấu trúc, dữ liệu, khóa, ràng buộc, chỉ mục, Function/Procedure/Trigger, View và truy vấn với CSDL nguồn; kiểm tra quyền sở hữu và quyền thực thi. Số bản ghi phục hồi phải khớp nguồn tại thời điểm sao lưu, không mặc định bằng số liệu seed nếu nguồn đã phát sinh nghiệp vụ. Lưu tệp sao lưu và ảnh/log theo CV17. Không đưa bản sao lưu chứa dữ liệu thật hay bí mật lên GitHub.
 
@@ -307,6 +328,6 @@ Sau restore, đối chiếu cấu trúc, dữ liệu, khóa, ràng buộc, chỉ
 
 ## 9. Ghi chú phiên bản và tài liệu
 
-README được đối chiếu với mã nguồn tại commit `bdd01ff` và bản thiết kế CSDL cuối cùng. Số liệu kiểm thử là kết quả đã ghi nhận, cần chạy lại khi mã nghiệp vụ thay đổi. Ở phiên bản này các Function nghiệp vụ đã tồn tại, nhưng không nên suy ra mọi Procedure đều gọi trực tiếp các Function tương ứng; việc đồng bộ triển khai với bản thiết kế cần được nhóm rà soát khi chỉnh sửa nghiệp vụ.
+README được đối chiếu và cập nhật ngày **18/12/2026** với mã nguồn đồ án DT08, kế hoạch phân công hoàn thiện, bản thiết kế CSDL cuối cùng, kết quả chạy `database/09_tests.sql`, `tests/TRINH_trigger_review_tests.sql` (`PASS=45/45; FAIL=0`), báo cáo kiểm thử thủ công Truy vấn & VIEW của Na (`Q01–Q12`), báo cáo kiểm thử Function của Bình (`11/11` ca) và kết quả sao lưu/phục hồi `backup/DT08_tonghop_backup.backup` trên PostgreSQL 18. Ở phiên bản này các Function nghiệp vụ đã tồn tại, nhưng không nên suy ra mọi Procedure đều gọi trực tiếp các Function tương ứng; việc đồng bộ triển khai với bản thiết kế cần được nhóm rà soát khi chỉnh sửa nghiệp vụ.
 
 Tài liệu tham khảo: bản thiết kế CSDL cuối cùng của nhóm; tài liệu PostgreSQL 18 tại <https://www.postgresql.org/docs/18/>; tài liệu pgAdmin 4 tại <https://www.pgadmin.org/docs/>.
