@@ -1,3 +1,6 @@
+-- Ra soat TRIGGER - Nguyen Thi Trinh (18/12/2026).
+-- Giu cac doi tuong CV13; bo sung bao ve tinh toan ven theo muc II, III, VII.3.
+-- Chay sau 01-05, bang postgres tren CSDL moi da seed.
 -- CV13 - Nguyễn Thị Ngọc Bình - Kiểm tra thông tin sinh viên.
 -- Ghép khối này vào database/06_triggers.sql sau khi tạo schema.
 
@@ -42,8 +45,64 @@ EXECUTE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_thong_tin_sinh_vien();
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_bao_ve_diem_da_chot()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp
 AS $function$
+DECLARE
+    v_hk_cu VARCHAR(20);
+    v_hk_moi VARCHAR(20);
 BEGIN
+    -- OLD chi ton tai tren UPDATE/DELETE; NEW chi ton tai tren INSERT/UPDATE.
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        SELECT h.trang_thai INTO v_hk_cu
+        FROM quan_ly_sinh_vien.lop_hoc_phan l
+        JOIN quan_ly_sinh_vien.hoc_ky h ON h.ma_hk = l.ma_hk
+        WHERE l.ma_lop_hp = OLD.ma_lop_hp;
+    END IF;
+
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        SELECT h.trang_thai INTO v_hk_moi
+        FROM quan_ly_sinh_vien.lop_hoc_phan l
+        JOIN quan_ly_sinh_vien.hoc_ky h ON h.ma_hk = l.ma_hk
+        WHERE l.ma_lop_hp = NEW.ma_lop_hp;
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        IF OLD.da_chot_diem OR v_hk_cu = 'DA_CHOT' THEN
+            RAISE EXCEPTION 'Khong duoc xoa dang ky da chot diem hoac thuoc hoc ky da chot.'
+                USING ERRCODE = '23514';
+        END IF;
+        RETURN OLD;
+    END IF;
+
+    IF TG_OP = 'INSERT' THEN
+        IF v_hk_moi = 'DA_CHOT' OR NEW.da_chot_diem THEN
+            RAISE EXCEPTION 'Khong duoc them dang ky da chot diem hoac vao hoc ky da chot.'
+                USING ERRCODE = '23514';
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    -- Cac dieu kien sau chi ap dung UPDATE.
+    IF OLD.da_chot_diem AND (
+        NEW.ma_dk IS DISTINCT FROM OLD.ma_dk
+        OR NEW.ma_sv IS DISTINCT FROM OLD.ma_sv
+        OR NEW.ma_lop_hp IS DISTINCT FROM OLD.ma_lop_hp
+        OR NEW.loai_dang_ky IS DISTINCT FROM OLD.loai_dang_ky
+        OR NEW.trang_thai IS DISTINCT FROM OLD.trang_thai
+        OR NEW.ngay_dang_ky IS DISTINCT FROM OLD.ngay_dang_ky
+    ) THEN
+        RAISE EXCEPTION 'Khong duoc thay doi thong tin dang ky da chot diem.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF (v_hk_cu = 'DA_CHOT' OR v_hk_moi = 'DA_CHOT')
+       AND (current_user <> 'dt08_dieu_chinh_owner'
+            OR NOT OLD.da_chot_diem
+            OR NOT NEW.da_chot_diem) THEN
+        RAISE EXCEPTION 'Khong duoc thay doi dang ky cua hoc ky da chot.'
+            USING ERRCODE = '23514';
+    END IF;
+
     -- Khong cho phep mo lai diem da chot.
     IF OLD.da_chot_diem IS TRUE
        AND NEW.da_chot_diem IS DISTINCT FROM TRUE THEN
@@ -74,7 +133,7 @@ END;
 $function$;
 
 CREATE OR REPLACE TRIGGER trg_bao_ve_diem_da_chot
-BEFORE UPDATE ON quan_ly_sinh_vien.dang_ky_hoc_phan
+BEFORE INSERT OR UPDATE OR DELETE ON quan_ly_sinh_vien.dang_ky_hoc_phan
 FOR EACH ROW
 EXECUTE FUNCTION quan_ly_sinh_vien.fn_bao_ve_diem_da_chot();
 
@@ -156,6 +215,8 @@ AS $function$
 DECLARE
     v_ma_lhp VARCHAR(20);
     v_si_so_toi_da INTEGER;
+    v_trang_thai_lop VARCHAR(20);
+    v_trang_thai_hk VARCHAR(20);
     v_so_dang_ky BIGINT;
     v_can_kiem_tra BOOLEAN := FALSE;
 BEGIN
@@ -174,7 +235,18 @@ BEGIN
     END IF;
 
     IF NOT v_can_kiem_tra THEN
-        RETURN COALESCE(NEW, OLD);
+        -- AFTER ROW bo qua gia tri tra ve; van tach dung OLD/NEW.
+        IF TG_OP = 'DELETE' THEN
+            RETURN OLD;
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    -- Cung muc co lap voi Procedure dang ky: phep dem sau cho khoa
+    -- phai nhin thay du lieu giao dich truoc da COMMIT.
+    IF current_setting('transaction_isolation') IN ('repeatable read', 'serializable') THEN
+        RAISE EXCEPTION 'Kiem tra si so yeu cau giao dich READ COMMITTED.'
+            USING ERRCODE = '0A000';
     END IF;
 
     -- Khoa cac lop hoc phan lien quan theo thu tu ma_lop_hp tang dan de tranh deadlock
@@ -193,10 +265,25 @@ BEGIN
 
     v_ma_lhp := NEW.ma_lop_hp;
 
-    SELECT si_so_toi_da
-    INTO v_si_so_toi_da
-    FROM quan_ly_sinh_vien.lop_hoc_phan
-    WHERE ma_lop_hp = v_ma_lhp;
+    SELECT l.si_so_toi_da, l.trang_thai, h.trang_thai
+    INTO v_si_so_toi_da, v_trang_thai_lop, v_trang_thai_hk
+    FROM quan_ly_sinh_vien.lop_hoc_phan l
+    JOIN quan_ly_sinh_vien.hoc_ky h ON h.ma_hk = l.ma_hk
+    WHERE l.ma_lop_hp = v_ma_lhp;
+
+    IF v_trang_thai_lop IS DISTINCT FROM 'MO_DANG_KY'
+       OR v_trang_thai_hk IS DISTINCT FROM 'DANG_MO' THEN
+        RAISE EXCEPTION 'Lop hoc phan hoac hoc ky khong mo dang ky.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF TG_OP = 'UPDATE' THEN
+        IF OLD.trang_thai IN ('DA_HUY', 'RUT_HOC_PHAN')
+           AND OLD.ma_lop_hp IS NOT DISTINCT FROM NEW.ma_lop_hp THEN
+            RAISE EXCEPTION 'Khong duoc dang ky lai lop da huy hoac rut.'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
 
     SELECT COUNT(*)
     INTO v_so_dang_ky
@@ -509,6 +596,29 @@ BEGIN
         RETURN OLD;
     END IF;
 
+    -- Chi den day khi UPDATE. Khong ha si so duoi so dang ky hoat dong.
+    IF NEW.si_so_toi_da IS DISTINCT FROM OLD.si_so_toi_da
+       AND NEW.si_so_toi_da < (SELECT COUNT(*)
+           FROM quan_ly_sinh_vien.dang_ky_hoc_phan d
+           WHERE d.ma_lop_hp = OLD.ma_lop_hp AND d.trang_thai = 'DA_DANG_KY')
+    THEN
+        RAISE EXCEPTION 'Khong duoc giam si so toi da duoi so dang ky hien tai.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    -- Thay trong so, mon hoac hoc ky se lam sai diem da chot.
+    IF (NEW.trong_so_chuyen_can IS DISTINCT FROM OLD.trong_so_chuyen_can
+        OR NEW.trong_so_giua_ky IS DISTINCT FROM OLD.trong_so_giua_ky
+        OR NEW.trong_so_cuoi_ky IS DISTINCT FROM OLD.trong_so_cuoi_ky
+        OR NEW.ma_mh IS DISTINCT FROM OLD.ma_mh
+        OR NEW.ma_hk IS DISTINCT FROM OLD.ma_hk)
+       AND EXISTS (SELECT 1 FROM quan_ly_sinh_vien.dang_ky_hoc_phan d
+                   WHERE d.ma_lop_hp = OLD.ma_lop_hp AND d.da_chot_diem)
+    THEN
+        RAISE EXCEPTION 'Khong duoc thay doi mon, hoc ky hoac trong so cua lop da co diem chot.'
+            USING ERRCODE = '23514';
+    END IF;
+
     -- Kiem tra viec chuyen trang thai.
     IF NEW.trang_thai IS DISTINCT FROM OLD.trang_thai THEN
 
@@ -650,5 +760,69 @@ REVOKE ALL ON PROCEDURE quan_ly_sinh_vien.sp_chuyen_trang_thai_lop_hoc_phan(VARC
 
 GRANT EXECUTE ON PROCEDURE quan_ly_sinh_vien.sp_chuyen_trang_thai_lop_hoc_phan(VARCHAR, VARCHAR)
     TO dt08_trang_thai_executor;
+
+COMMIT;
+
+-- ============================================================
+-- Ra soat 18/12 - Trinh: bao ve bang quy doi (thiet ke muc 3.6).
+-- Da seed 8 muc o 03; AFTER STATEMENT kiem tra ca cau lenh nhieu dong.
+-- ============================================================
+BEGIN;
+
+CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_bao_ve_muc_quy_doi_da_dung()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp
+AS $function$
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        IF NEW IS NOT DISTINCT FROM OLD THEN
+            RETURN NEW;
+        END IF;
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM quan_ly_sinh_vien.dang_ky_hoc_phan d
+               WHERE d.diem_chu = OLD.diem_chu) THEN
+        RAISE EXCEPTION 'Khong duoc thay doi muc quy doi da duoc su dung.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE TRIGGER trg_bao_ve_muc_quy_doi_da_dung
+BEFORE UPDATE OR DELETE ON quan_ly_sinh_vien.bang_quy_doi_diem
+FOR EACH ROW
+EXECUTE FUNCTION quan_ly_sinh_vien.fn_bao_ve_muc_quy_doi_da_dung();
+
+CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_bang_quy_doi()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp
+AS $function$
+BEGIN
+    IF (SELECT COUNT(*) FROM quan_ly_sinh_vien.bang_quy_doi_diem) <> 8
+       OR EXISTS (
+           SELECT 1
+           FROM generate_series(0, 100) AS g(i)
+           WHERE (SELECT COUNT(*) FROM quan_ly_sinh_vien.bang_quy_doi_diem q
+                  WHERE g.i / 10.0 BETWEEN q.diem_tu AND q.diem_den) <> 1
+       )
+    THEN
+        RAISE EXCEPTION 'Bang quy doi phai co 8 muc va bao phu duy nhat 0.0-10.0.'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NULL;
+END;
+$function$;
+
+CREATE OR REPLACE TRIGGER trg_kiem_tra_bang_quy_doi
+AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON quan_ly_sinh_vien.bang_quy_doi_diem
+FOR EACH STATEMENT
+EXECUTE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_bang_quy_doi();
 
 COMMIT;
