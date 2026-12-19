@@ -1,0 +1,53 @@
+BAO CAO MINH CHUNG KIEM THU BACKUP/RESTORE
+Du an: DT08 - Chot diem xet hoc bong
+Ngay kiem thu: 19/12/2026
+
+1. THONG TIN BAN SAO LUU
+- Tep: backup/quan_ly_sinh_vien_truoc_kiem_thu_20261218_101859.dump
+- Dung luong: 88 KB
+- Dinh dang: PostgreSQL Custom
+- Phien ban PostgreSQL: 18.6
+- CSDL nguon: quan_ly_sinh_vien
+- Thoi diem tao backup: 18/12/2026 10:18:59
+
+2. KET QUA PHUC HOI
+- CSDL dich: dt08_restore_kiem_thu_20261219
+- Lenh phuc hoi:
+  pg_restore -U postgres --exit-on-error --single-transaction -d dt08_restore_kiem_thu_20261219 backup/quan_ly_sinh_vien_truoc_kiem_thu_20261218_101859.dump
+- Ket qua: Lenh hoan tat, khong ghi nhan loi.
+
+3. DOI CHIEU SO LUONG BAN GHI
+Bang                         CSDL nguon    CSDL phuc hoi
+bang_quy_doi_diem                 8              8
+dang_ky_hoc_phan                256            256
+dot_xet_hoc_bong                  2              2
+hoc_ky                            3              3
+ket_qua_hoc_ky                   40             40
+ket_qua_xet_hoc_bong             17             17
+lich_su_dieu_chinh_diem           0              0
+lop                               5              5
+lop_hoc_phan                     13             13
+mon_hoc                          25             25
+sinh_vien                        42             42
+
+Ket qua: 11/11 bang co so luong ban ghi trung khop.
+
+4. DOI CHIEU CAU TRUC CSDL
+Thanh phan              CSDL nguon    CSDL phuc hoi
+Bang                         11             11
+View                          1              1
+Materialized View             1              1
+Procedure                     5              5
+Function                      3              3
+Trigger                       2              2
+
+Ket qua: So luong cac doi tuong CSDL trung khop.
+
+5. KET LUAN
+Da phuc hoi thanh cong tep backup sang mot CSDL moi.
+Ket qua doi chieu cho thay so luong ban ghi cua 11/11 bang
+va so luong cac doi tuong cau truc CSDL deu trung khop.
+
+Pham vi kiem thu nay xac nhan kha nang phuc hoi va tinh nhat
+quan ve so luong du lieu, cau truc. Chua thuc hien doi chieu
+noi dung tung ban ghi hoac tung dinh nghia doi tuong.
