@@ -241,18 +241,20 @@ $procedure$;
 -- CV11 - Le Thi A Na - Chot ket qua hoc ky
 -- PostgreSQL 18
 -- ============================================================
-
-CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_chot_hoc_ky(
-    IN p_ma_hk VARCHAR,
-    IN p_nguoi_chot VARCHAR
-)
+CREATE OR REPLACE PROCEDURE
+    quan_ly_sinh_vien.sp_chot_hoc_ky(
+        IN p_ma_hk VARCHAR,
+        IN p_nguoi_chot VARCHAR
+    )
 LANGUAGE plpgsql
-SET search_path TO pg_catalog, quan_ly_sinh_vien
+SECURITY DEFINER
+SET search_path TO pg_catalog, quan_ly_sinh_vien, pg_temp
 AS $procedure$
 DECLARE
     v_trang_thai_hk VARCHAR(20);
     v_so_ket_qua BIGINT;
 BEGIN
+
     -- 1. Kiem tra tham so dau vao.
     IF NULLIF(btrim(p_ma_hk), '') IS NULL THEN
         RAISE EXCEPTION 'Ma hoc ky khong duoc de trong.'
@@ -692,13 +694,17 @@ GRANT EXECUTE ON PROCEDURE quan_ly_sinh_vien.sp_dieu_chinh_diem(INTEGER, NUMERIC
 -- CV11 - Ho Duong Thanh Viet - Xet hoc bong hoc ky
 -- PostgreSQL 18
 -- ============================================================
+DROP PROCEDURE IF EXISTS quan_ly_sinh_vien.sp_xet_hoc_bong(
+    VARCHAR, NUMERIC, SMALLINT, SMALLINT, VARCHAR
+);
+
 CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_xet_hoc_bong(
     IN p_ma_hk VARCHAR,
     IN p_diem_tb_toi_thieu NUMERIC(3,2),
     IN p_tin_chi_toi_thieu SMALLINT,
-    IN p_so_suat_hoc_bong SMALLINT,
     IN p_nguoi_thuc_hien VARCHAR,
-    OUT p_ma_dot_xet INTEGER
+    OUT p_ma_dot_xet INTEGER,
+    IN p_so_suat_hoc_bong SMALLINT DEFAULT 10
 )
 LANGUAGE plpgsql
 SET search_path TO pg_catalog, quan_ly_sinh_vien

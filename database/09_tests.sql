@@ -728,7 +728,7 @@ BEGIN
         IF SQLERRM <> 'Hoc ky HK03 chua o trang thai DA_CHOT.' THEN RAISE; END IF;
     END;
     BEGIN
-        CALL sp_xet_hoc_bong('HK03',3.2,15::smallint,2::smallint,'TEST',v_dot);
+        CALL sp_xet_hoc_bong('HK03',3.2,15::smallint,'TEST',v_dot,2::smallint);
         RAISE EXCEPTION 'FAIL HB01';
     EXCEPTION WHEN SQLSTATE 'P0001' THEN
         IF SQLERRM NOT LIKE 'Hoc ky HK03 chua o trang thai DA_CHOT,%' THEN RAISE; END IF;
@@ -736,7 +736,7 @@ BEGIN
     RAISE NOTICE 'PASS HB01: tu choi xet hoc bong hoc ky mo';
     SELECT count(*) INTO v_count FROM fn_ds_du_dieu_kien_hoc_bong('HK02',3.2,15::smallint);
     IF v_count < 2 THEN RAISE EXCEPTION 'FAIL HB02: du lieu nen khong du'; END IF;
-    CALL sp_xet_hoc_bong('HK02',3.2,15::smallint,2::smallint,'TEST',v_dot);
+    CALL sp_xet_hoc_bong('HK02',3.2,15::smallint,'TEST',v_dot,2::smallint);
     IF (SELECT count(*) FROM ket_qua_xet_hoc_bong WHERE ma_dot_xet=v_dot) <> v_count
        OR (SELECT count(*) FROM ket_qua_xet_hoc_bong WHERE ma_dot_xet=v_dot AND dat_hoc_bong) <> 2
        OR EXISTS (SELECT 1 FROM fn_ds_du_dieu_kien_hoc_bong('HK02',3.2,15::smallint) f
@@ -749,7 +749,7 @@ BEGIN
     RAISE NOTICE 'PASS HB03: bao toan ket qua hoc bong cu';
     -- HB04: Tu choi diem trung binh toi thieu ngoai khoang cho phep
     BEGIN
-        CALL sp_xet_hoc_bong('HK02', 3.19, 15::smallint, 2::smallint, 'TEST', v_dot);
+        CALL sp_xet_hoc_bong('HK02',3.19,15::smallint,'TEST',v_dot,2::smallint);
         RAISE EXCEPTION 'FAIL HB04: chap nhan diem trung binh khong hop le';
     EXCEPTION WHEN invalid_parameter_value THEN
         NULL;
@@ -758,7 +758,7 @@ BEGIN
 
     -- HB05: Tu choi so tin chi toi thieu khong hop le
     BEGIN
-        CALL sp_xet_hoc_bong('HK02', 3.20, 0::smallint, 2::smallint, 'TEST', v_dot);
+        CALL sp_xet_hoc_bong('HK02',3.20,0::smallint,'TEST',v_dot,2::smallint);
         RAISE EXCEPTION 'FAIL HB05: chap nhan so tin chi khong hop le';
     EXCEPTION WHEN invalid_parameter_value THEN
         NULL;
@@ -767,12 +767,29 @@ BEGIN
 
     -- HB06: Tu choi so suat hoc bong khong hop le
     BEGIN
-        CALL sp_xet_hoc_bong('HK02', 3.20, 15::smallint, 0::smallint, 'TEST', v_dot);
+        CALL sp_xet_hoc_bong('HK02',3.20,15::smallint,'TEST',v_dot,0::smallint);
         RAISE EXCEPTION 'FAIL HB06: chap nhan so suat hoc bong khong hop le';
     EXCEPTION WHEN invalid_parameter_value THEN
         NULL;
     END;
     RAISE NOTICE 'PASS HB06: tu choi so suat hoc bong khong hop le';
+
+    -- HB07: Kiem tra so suat hoc bong mac dinh bang 10
+    CALL sp_xet_hoc_bong(
+        p_ma_hk => 'HK02',
+        p_diem_tb_toi_thieu => 3.20,
+        p_tin_chi_toi_thieu => 15::smallint,
+        p_nguoi_thuc_hien => 'TEST_DEFAULT',
+        p_ma_dot_xet => v_dot
+    );
+
+    IF (SELECT so_suat_hoc_bong
+        FROM dot_xet_hoc_bong
+        WHERE ma_dot_xet = v_dot) <> 10 THEN
+        RAISE EXCEPTION 'FAIL HB07: so suat hoc bong mac dinh khong bang 10';
+    END IF;
+
+    RAISE NOTICE 'PASS HB07: su dung mac dinh 10 suat hoc bong';
 END;
 $tichhop$;
 
