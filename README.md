@@ -54,7 +54,7 @@ DT08-Chot-Diem-Xet-Hoc-Bong/
 | `03_seed_data.sql` | Khởi tạo dữ liệu danh mục, dữ liệu mẫu và các tình huống kiểm thử |
 | `04_functions.sql` | 3 Function nghiệp vụ (`STABLE`) |
 | `05_procedures.sql` | 5 Procedure nghiệp vụ chính và phân quyền điều chỉnh điểm |
-| `06_triggers.sql` | Các Trigger bảo vệ dữ liệu, phân quyền và Procedure chuyển trạng thái lớp học phần |
+| `06_triggers.sql` | 9 Trigger bảo vệ dữ liệu, phân quyền và 1 Procedure chuyển trạng thái lớp học phần |
 | `07_views.sql` | 1 View, 1 Materialized View và 2 chỉ mục trên Materialized View |
 | `08_queries.sql` | 12 truy vấn nghiệp vụ (`Q01–Q12`) |
 | `09_tests.sql` | Kiểm thử tổng hợp tự động (đã tích hợp patch của Trinh) và phụ lục kiểm thử đồng thời thủ công |
@@ -65,7 +65,7 @@ DT08-Chot-Diem-Xet-Hoc-Bong/
 ### 4.1. Tải mã nguồn
 
 ```bash
-git clone [https://github.com/BaoHan210/DT08-Chot-Diem-Xet-Hoc-Bong.git](https://github.com/BaoHan210/DT08-Chot-Diem-Xet-Hoc-Bong.git)
+git clone https://github.com/BaoHan210/DT08-Chot-Diem-Xet-Hoc-Bong.git
 cd DT08-Chot-Diem-Xet-Hoc-Bong
 ```
 
@@ -233,13 +233,13 @@ Mở bản sao đó bằng Query Tool của đúng CSDL thử nghiệm mới. Kh
 | Trinh – Quy đổi điểm (`TRINH01–05`) | 5 | `PASS` toàn bộ |
 | Trinh – Bảo vệ lịch sử (`TRINH-LS01–11`) | 11 | `PASS` toàn bộ |
 | Trinh – Điều chỉnh điểm (`TRINH06–08`) | 3 | `PASS` toàn bộ |
-| Tích hợp xét học bổng (`HB01–06`) | 3 | `PASS` toàn bộ |
+| Tích hợp xét học bổng (`HB01–08`) | 3 | `PASS` toàn bộ |
 | **Tổng tự động trong `09_tests.sql`** | **49** | **100% PASS** |
 | **Kiểm thử chuyên sâu Trigger (`TRINH_trigger_review_tests.sql`)** | **45** | **`PASS=45/45; FAIL=0`** |
 | **Kiểm thử thủ công Truy vấn & VIEW (Na)** | **12** | **12/12 PASS** |
 | **Kiểm thử thủ công Function (Bình)** | **11** | **11/11 PASS** |
 
-Kết quả kiểm thử tổng hợp cập nhật ngày 18/12/2026 trên PostgreSQL 18: **49/49 nhóm tự động đạt**, **45/45 ca Trigger đạt**, **12/12 truy vấn `Q01–Q12` & 2 VIEW đạt** và **11/11 ca Function đạt**. Trong nhóm quy đổi có 101 giá trị điểm, 10 ca làm tròn và 3 đầu vào sai.
+Kết quả kiểm thử tổng hợp cập nhật ngày 19/12/2026 trên PostgreSQL 18: **49/49 nhóm tự động đạt**, **45/45 ca Trigger đạt**, **12/12 truy vấn `Q01–Q12` & 2 VIEW đạt** và **11/11 ca Function đạt**. Trong nhóm quy đổi có 101 giá trị điểm, 10 ca làm tròn và 3 đầu vào sai.
 
 Các nhóm dùng SAVEPOINT và hoàn tác dữ liệu kiểm thử. Sequence/identity có thể tăng dù đã ROLLBACK. Khi gặp lỗi, dừng lại, chạy riêng `ROLLBACK;` trên phiên bị lỗi và kiểm tra nguyên nhân đầu tiên; không bỏ qua ca thất bại.
 
@@ -328,6 +328,6 @@ Sau restore, đối chiếu cấu trúc, dữ liệu, khóa, ràng buộc, chỉ
 
 ## 9. Ghi chú phiên bản và tài liệu
 
-README được đối chiếu và cập nhật ngày **18/12/2026** với mã nguồn đồ án DT08, kế hoạch phân công hoàn thiện, bản thiết kế CSDL cuối cùng, kết quả chạy `database/09_tests.sql`, `tests/TRINH_trigger_review_tests.sql` (`PASS=45/45; FAIL=0`), báo cáo kiểm thử thủ công Truy vấn & VIEW của Na (`Q01–Q12`), báo cáo kiểm thử Function của Bình (`11/11` ca) và kết quả sao lưu/phục hồi `backup/DT08_tonghop_backup.backup` trên PostgreSQL 18. Ở phiên bản này các Function nghiệp vụ đã tồn tại, nhưng không nên suy ra mọi Procedure đều gọi trực tiếp các Function tương ứng; việc đồng bộ triển khai với bản thiết kế cần được nhóm rà soát khi chỉnh sửa nghiệp vụ.
+README được đối chiếu và cập nhật ngày **19/12/2026** với mã nguồn đồ án DT08, kế hoạch phân công hoàn thiện, bản thiết kế CSDL cuối cùng, kết quả chạy `database/09_tests.sql`, `tests/TRINH_trigger_review_tests.sql` (`PASS=45/45; FAIL=0`), báo cáo kiểm thử thủ công Truy vấn & VIEW của Na (`Q01–Q12`), báo cáo kiểm thử Function của Bình (`11/11` ca) và kết quả sao lưu/phục hồi `backup/DT08_tonghop_backup.backup` trên PostgreSQL 18. Ở phiên bản này các Function nghiệp vụ đã tồn tại, nhưng không nên suy ra mọi Procedure đều gọi trực tiếp các Function tương ứng; việc đồng bộ triển khai với bản thiết kế cần được nhóm rà soát khi chỉnh sửa nghiệp vụ.
 
 Tài liệu tham khảo: bản thiết kế CSDL cuối cùng của nhóm; tài liệu PostgreSQL 18 tại <https://www.postgresql.org/docs/18/>; tài liệu pgAdmin 4 tại <https://www.pgadmin.org/docs/>.
