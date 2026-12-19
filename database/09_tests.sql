@@ -775,21 +775,111 @@ BEGIN
     RAISE NOTICE 'PASS HB06: tu choi so suat hoc bong khong hop le';
 
     -- HB07: Kiem tra so suat hoc bong mac dinh bang 10
+	CALL sp_xet_hoc_bong(
+	    p_ma_hk => 'HK02',
+	    p_diem_tb_toi_thieu => 3.20,
+	    p_tin_chi_toi_thieu => 15::smallint,
+	    p_nguoi_thuc_hien => 'TEST_DEFAULT',
+	    p_ma_dot_xet => v_dot
+	);
+
+	-- Kiem tra tham so mac dinh duoc luu dung.
+	IF (
+	    SELECT so_suat_hoc_bong
+	    FROM dot_xet_hoc_bong
+	    WHERE ma_dot_xet = v_dot
+	) <> 10 THEN
+	    RAISE EXCEPTION
+	        'FAIL HB07: so suat hoc bong mac dinh khong bang 10';
+	END IF;
+
+	-- Kiem tra so nguoi thuc te duoc nhan hoc bong.
+	IF (
+	    SELECT COUNT(*)
+	    FROM ket_qua_xet_hoc_bong
+	    WHERE ma_dot_xet = v_dot
+	      AND dat_hoc_bong = TRUE
+	) <> LEAST(
+	    10,
+	    (
+	        SELECT COUNT(*)
+	        FROM fn_ds_du_dieu_kien_hoc_bong(
+	            'HK02',
+	            3.20,
+	            15::smallint
+	        )
+	    )
+	) THEN
+	    RAISE EXCEPTION
+	        'FAIL HB07: so nguoi nhan hoc bong khong dung voi mac dinh 10';
+	END IF;
+
+	RAISE NOTICE
+	    'PASS HB07: mac dinh 10 suat va so nguoi nhan hoc bong hop le';
+
+    -- HB08: Kiem tra xu ly dong hang tai ranh gioi suat hoc bong.
+    -- SV001 va SV002 co cung GPA he 4, GPA he 10 va tin chi dat.
+    -- Khi chi co 1 suat, SV001 duoc uu tien do ma SV tang dan.
+
+    -- Kiem tra Function tra ve SV001 truoc SV002.
+    IF (
+        SELECT ma_sv
+        FROM fn_ds_du_dieu_kien_hoc_bong(
+            'HK02', 3.20, 15::smallint
+        )
+        LIMIT 1
+    ) <> 'SV001' THEN
+        RAISE EXCEPTION
+            'FAIL HB08: SV001 khong dung thu hang 1';
+    END IF;
+
+    IF (
+        SELECT ma_sv
+        FROM fn_ds_du_dieu_kien_hoc_bong(
+            'HK02', 3.20, 15::smallint
+        )
+        OFFSET 1
+        LIMIT 1
+    ) <> 'SV002' THEN
+        RAISE EXCEPTION
+            'FAIL HB08: SV002 khong dung thu hang 2';
+    END IF;
+
+    -- Xet hoc bong voi duy nhat 1 suat.
     CALL sp_xet_hoc_bong(
         p_ma_hk => 'HK02',
         p_diem_tb_toi_thieu => 3.20,
         p_tin_chi_toi_thieu => 15::smallint,
-        p_nguoi_thuc_hien => 'TEST_DEFAULT',
-        p_ma_dot_xet => v_dot
+        p_nguoi_thuc_hien => 'TEST_TIE_BREAK',
+        p_ma_dot_xet => v_dot,
+        p_so_suat_hoc_bong => 1::smallint
     );
 
-    IF (SELECT so_suat_hoc_bong
-        FROM dot_xet_hoc_bong
-        WHERE ma_dot_xet = v_dot) <> 10 THEN
-        RAISE EXCEPTION 'FAIL HB07: so suat hoc bong mac dinh khong bang 10';
+    -- Kiem tra Procedure uu tien SV001.
+    IF NOT EXISTS (
+        SELECT 1
+        FROM ket_qua_xet_hoc_bong
+        WHERE ma_dot_xet = v_dot
+          AND ma_sv = 'SV001'
+          AND dat_hoc_bong = TRUE
+    ) THEN
+        RAISE EXCEPTION
+            'FAIL HB08: SV001 khong duoc nhan hoc bong';
     END IF;
 
-    RAISE NOTICE 'PASS HB07: su dung mac dinh 10 suat hoc bong';
+    IF NOT EXISTS (
+        SELECT 1
+        FROM ket_qua_xet_hoc_bong
+        WHERE ma_dot_xet = v_dot
+          AND ma_sv = 'SV002'
+          AND dat_hoc_bong = FALSE
+    ) THEN
+        RAISE EXCEPTION
+            'FAIL HB08: SV002 khong bi loai o ranh gioi 1 suat';
+    END IF;
+
+    RAISE NOTICE
+        'PASS HB08: xu ly dong hang tai ranh gioi 1 suat hoc bong';
 END;
 $tichhop$;
 
