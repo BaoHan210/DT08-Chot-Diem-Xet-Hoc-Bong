@@ -3,6 +3,7 @@
 -- Nguoi thuc hien: Han
 -- =========================================================
 
+-- Tac gia: Phan Thi Bao Han
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_tinh_diem_hoc_phan(
     p_ma_lop_hp VARCHAR,
     p_diem_chuyen_can NUMERIC,
@@ -69,6 +70,7 @@ $$;
 -- CV12 - Nguyen Thi Trinh
 -- Function quy doi diem he 10 sang diem chu va he 4.
 
+-- Tac gia: Nguyen Thi Trinh
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_quy_doi_diem(
     p_diem_hoc_phan NUMERIC
 )
@@ -130,6 +132,7 @@ $$;
 -- Nguoi thuc hien: Ho Duong Thanh Viet (CV12)
 -- =========================================================
 
+-- Tac gia: Ho Duong Thanh Viet
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_ds_du_dieu_kien_hoc_bong(
     p_ma_hk VARCHAR,
     p_diem_tb_toi_thieu NUMERIC(3,2),

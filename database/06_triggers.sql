@@ -4,6 +4,7 @@
 -- CV13 - Nguyễn Thị Ngọc Bình - Kiểm tra thông tin sinh viên.
 -- Ghép khối này vào database/06_triggers.sql sau khi tạo schema.
 
+-- Tac gia: Nguyen Thi Ngoc Binh
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_thong_tin_sinh_vien()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -33,6 +34,7 @@ BEGIN
 END;
 $function$;
 
+-- Tac gia: Nguyen Thi Ngoc Binh
 CREATE OR REPLACE TRIGGER trg_kiem_tra_thong_tin_sinh_vien
 BEFORE INSERT OR UPDATE ON quan_ly_sinh_vien.sinh_vien
 FOR EACH ROW
@@ -42,6 +44,7 @@ EXECUTE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_thong_tin_sinh_vien();
 -- CV13 - Bao ve diem hoc phan da chot - Han
 -- ============================================================
 
+-- Tac gia: Phan Thi Bao Han
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_bao_ve_diem_da_chot()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -132,6 +135,7 @@ BEGIN
 END;
 $function$;
 
+-- Tac gia: Phan Thi Bao Han
 CREATE OR REPLACE TRIGGER trg_bao_ve_diem_da_chot
 BEFORE INSERT OR UPDATE OR DELETE ON quan_ly_sinh_vien.dang_ky_hoc_phan
 FOR EACH ROW
@@ -143,6 +147,7 @@ EXECUTE FUNCTION quan_ly_sinh_vien.fn_bao_ve_diem_da_chot();
 -- ============================================================
 BEGIN;
 
+-- Tac gia: Nguyen Thi Trinh
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_bao_ve_lich_su_dieu_chinh_diem()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -189,11 +194,13 @@ BEGIN
 END;
 $function$;
 
+-- Tac gia: Nguyen Thi Trinh
 CREATE OR REPLACE TRIGGER trg_bao_ve_lich_su_dieu_chinh_diem
 BEFORE UPDATE OR DELETE ON quan_ly_sinh_vien.lich_su_dieu_chinh_diem
 FOR EACH ROW
 EXECUTE FUNCTION quan_ly_sinh_vien.fn_bao_ve_lich_su_dieu_chinh_diem();
 
+-- Tac gia: Nguyen Thi Trinh
 CREATE OR REPLACE TRIGGER trg_kiem_tra_them_lich_su_dieu_chinh_diem
 BEFORE INSERT ON quan_ly_sinh_vien.lich_su_dieu_chinh_diem
 FOR EACH ROW
@@ -207,6 +214,7 @@ FROM PUBLIC, dt08_dieu_chinh_executor;
 -- CV13 - Kiem tra si so lop hoc phan - Viet
 -- ============================================================
 
+-- Tac gia: Ho Duong Thanh Viet
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_si_so_lop_hoc_phan()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -303,6 +311,7 @@ $function$;
 
 DROP TRIGGER IF EXISTS trg_kiem_tra_si_so_lop_hoc_phan ON quan_ly_sinh_vien.dang_ky_hoc_phan;
 
+-- Tac gia: Ho Duong Thanh Viet
 CREATE TRIGGER trg_kiem_tra_si_so_lop_hoc_phan
 AFTER INSERT OR UPDATE OR DELETE ON quan_ly_sinh_vien.dang_ky_hoc_phan
 FOR EACH ROW
@@ -431,6 +440,7 @@ COMMIT;
 
 BEGIN;
 
+-- Tac gia: Le Thi A Na
 CREATE OR REPLACE FUNCTION
     quan_ly_sinh_vien.fn_bao_ve_trang_thai_hoc_ky()
 RETURNS TRIGGER
@@ -522,6 +532,7 @@ BEGIN
 END;
 $function$;
 
+-- Tac gia: Le Thi A Na
 CREATE OR REPLACE TRIGGER trg_bao_ve_trang_thai_hoc_ky
 BEFORE INSERT OR UPDATE OR DELETE
 ON quan_ly_sinh_vien.hoc_ky
@@ -544,6 +555,7 @@ COMMIT;
 
 BEGIN;
 
+-- Tac gia: Le Thi A Na
 CREATE OR REPLACE FUNCTION
     quan_ly_sinh_vien.fn_bao_ve_trang_thai_lop_hoc_phan()
 RETURNS TRIGGER
@@ -652,6 +664,7 @@ BEGIN
 END;
 $function$;
 
+-- Tac gia: Le Thi A Na
 CREATE OR REPLACE TRIGGER
     trg_bao_ve_trang_thai_lop_hoc_phan
 BEFORE INSERT OR UPDATE OR DELETE
@@ -663,6 +676,7 @@ EXECUTE FUNCTION
 COMMIT;
 BEGIN;
 
+-- Tac gia: Le Thi A Na
 CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_chuyen_trang_thai_lop_hoc_phan(IN p_ma_lop_hp character varying, IN p_trang_thai_moi character varying)
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -769,6 +783,7 @@ COMMIT;
 -- ============================================================
 BEGIN;
 
+-- Tac gia: Nguyen Thi Trinh
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_bao_ve_muc_quy_doi_da_dung()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -794,11 +809,13 @@ BEGIN
 END;
 $function$;
 
+-- Tac gia: Nguyen Thi Trinh
 CREATE OR REPLACE TRIGGER trg_bao_ve_muc_quy_doi_da_dung
 BEFORE UPDATE OR DELETE ON quan_ly_sinh_vien.bang_quy_doi_diem
 FOR EACH ROW
 EXECUTE FUNCTION quan_ly_sinh_vien.fn_bao_ve_muc_quy_doi_da_dung();
 
+-- Tac gia: Nguyen Thi Trinh
 CREATE OR REPLACE FUNCTION quan_ly_sinh_vien.fn_kiem_tra_bang_quy_doi()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -820,6 +837,7 @@ BEGIN
 END;
 $function$;
 
+-- Tac gia: Nguyen Thi Trinh
 CREATE OR REPLACE TRIGGER trg_kiem_tra_bang_quy_doi
 AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON quan_ly_sinh_vien.bang_quy_doi_diem
 FOR EACH STATEMENT

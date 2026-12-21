@@ -1,6 +1,7 @@
 -- CV11 - Nguyễn Thị Ngọc Bình - Đăng ký học phần.
 -- Ghép khối CREATE PROCEDURE này vào database/05_procedures.sql của nhóm.
 -- Ví dụ: CALL quan_ly_sinh_vien.sp_dang_ky_hoc_phan('SV042', 'HP03-02', 'HOC_MOI', NULL);
+-- Tac gia: Nguyen Thi Ngoc Binh
 CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_dang_ky_hoc_phan(
     IN p_ma_sv VARCHAR,
     IN p_ma_lop_hp VARCHAR,
@@ -111,6 +112,7 @@ $procedure$;
 
 
 -- CV11 - Hân - Tính và chốt điểm học phần.
+-- Tac gia: Phan Thi Bao Han
 CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_chot_diem_hoc_phan(
     IN p_ma_lop_hp VARCHAR(20)
 )
@@ -241,6 +243,7 @@ $procedure$;
 -- CV11 - Le Thi A Na - Chot ket qua hoc ky
 -- PostgreSQL 18
 -- ============================================================
+-- Tac gia: Le Thi A Na
 CREATE OR REPLACE PROCEDURE
     quan_ly_sinh_vien.sp_chot_hoc_ky(
         IN p_ma_hk VARCHAR,
@@ -528,6 +531,7 @@ GRANT UPDATE (tong_tin_chi_dang_ky, tong_tin_chi_dat, so_mon_khong_dat,
 GRANT INSERT ON quan_ly_sinh_vien.lich_su_dieu_chinh_diem TO dt08_dieu_chinh_owner;
 GRANT USAGE ON SEQUENCE quan_ly_sinh_vien.lich_su_dieu_chinh_diem_ma_lich_su_seq TO dt08_dieu_chinh_owner;
 
+-- Tac gia: Phan Thi Bao Han
 CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_dieu_chinh_diem(
     IN p_ma_dk INTEGER,
     IN p_diem_chuyen_can NUMERIC,
@@ -698,6 +702,7 @@ DROP PROCEDURE IF EXISTS quan_ly_sinh_vien.sp_xet_hoc_bong(
     VARCHAR, NUMERIC, SMALLINT, SMALLINT, VARCHAR
 );
 
+-- Tac gia: Ho Duong Thanh Viet
 CREATE OR REPLACE PROCEDURE quan_ly_sinh_vien.sp_xet_hoc_bong(
     IN p_ma_hk VARCHAR,
     IN p_diem_tb_toi_thieu NUMERIC(3,2),
