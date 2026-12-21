@@ -1,0 +1,171 @@
+SET
+ ma_sv |      ho_ten       | ngay_sinh  | gioi_tinh |       email       | ma_lop | ten_lop  |      nganh_hoc      | trang_thai 
+-------+-------------------+------------+-----------+-------------------+--------+----------+---------------------+------------
+ SV001 | Sinh viên mẫu 001 | 2006-01-01 | Nam       | sv001@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+ SV002 | Sinh viên mẫu 002 | 2006-02-02 | Nữ        | sv002@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+ SV003 | Sinh viên mẫu 003 | 2006-03-03 | Khác      | sv003@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+ SV004 | Sinh viên mẫu 004 | 2006-04-04 | Nam       | sv004@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+ SV005 | Sinh viên mẫu 005 | 2006-05-05 | Nữ        | sv005@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+ SV006 | Sinh viên mẫu 006 | 2006-06-06 | Khác      | sv006@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+ SV007 | Sinh viên mẫu 007 | 2006-07-07 | Nam       | sv007@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+ SV008 | Sinh viên mẫu 008 | 2006-08-08 | Nữ        | sv008@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+ SV009 | Sinh viên mẫu 009 | 2006-09-09 | Khác      | sv009@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+ SV010 | Sinh viên mẫu 010 | 2006-10-10 | Nam       | sv010@example.com | L01    | CNTT 24A | Công nghệ thông tin | DANG_HOC
+(10 rows)
+
+ ma_lop_hp | ma_mh |    ten_mh     | so_tin_chi | ma_hk |  ten_hk  |  nam_hoc  | ten_giang_vien | si_so_toi_da | trang_thai 
+-----------+-------+---------------+------------+-------+----------+-----------+----------------+--------------+------------
+ HP01-01   | MH01  | Cơ sở dữ liệu |          3 | HK01  | Học kỳ 1 | 2025-2026 | Nguyễn Văn An  |           45 | KET_THUC
+(1 row)
+
+ ma_sv |      ho_ten       | ma_hk |  ten_hk  | ma_mh |             ten_mh             | so_tin_chi | tinh_diem_tb | loai_dang_ky | diem_chuyen_can | diem_giua_ky | diem_cuoi_ky | diem_hoc_phan | diem_chu | diem_he_4 | dat | da_chot_diem 
+-------+-------------------+-------+----------+-------+--------------------------------+------------+--------------+--------------+-----------------+--------------+--------------+---------------+----------+-----------+-----+--------------
+ SV001 | Sinh viên mẫu 001 | HK01  | Học kỳ 1 | MH01  | Cơ sở dữ liệu                  |          3 | t            | HOC_MOI      |             2.7 |          3.1 |          3.0 |           3.0 | F        |       0.0 | f   | t
+ SV001 | Sinh viên mẫu 001 | HK02  | Học kỳ 2 | MH01  | Cơ sở dữ liệu                  |          3 | t            | HOC_LAI      |             8.7 |          9.1 |          9.0 |           9.0 | A        |       4.0 | t   | t
+ SV001 | Sinh viên mẫu 001 | HK02  | Học kỳ 2 | MH02  | Lập trình Python               |          3 | t            | HOC_MOI      |             8.7 |          9.2 |          9.0 |           9.0 | A        |       4.0 | t   | t
+ SV001 | Sinh viên mẫu 001 | HK02  | Học kỳ 2 | MH03  | Cấu trúc dữ liệu và giải thuật |          3 | t            | HOC_MOI      |             8.7 |          9.1 |          9.0 |           9.0 | A        |       4.0 | t   | t
+ SV001 | Sinh viên mẫu 001 | HK02  | Học kỳ 2 | MH04  | Mạng máy tính                  |          3 | t            | HOC_MOI      |             8.7 |          9.1 |          9.0 |           9.0 | A        |       4.0 | t   | t
+ SV001 | Sinh viên mẫu 001 | HK02  | Học kỳ 2 | MH05  | Toán rời rạc                   |          3 | t            | HOC_MOI      |             8.7 |          9.1 |          9.0 |           9.0 | A        |       4.0 | t   | t
+ SV001 | Sinh viên mẫu 001 | HK02  | Học kỳ 2 | MH06  | Giáo dục thể chất              |          2 | f            | HOC_MOI      |             2.7 |          3.1 |          3.0 |           3.0 | F        |       0.0 | f   | t
+ SV001 | Sinh viên mẫu 001 | HK03  | Học kỳ 1 | MH07  | Hệ quản trị cơ sở dữ liệu      |          3 | t            | HOC_MOI      |                 |              |              |               |          |           |     | f
+(8 rows)
+
+ ma_hk |  ten_hk  |  nam_hoc  | so_sinh_vien | tong_tin_chi_dang_ky | tong_tin_chi_dat | tong_mon_khong_dat | diem_tb_he_10 | diem_tb_he_4 
+-------+----------+-----------+--------------+----------------------+------------------+--------------------+---------------+--------------
+ HK01  | Học kỳ 1 | 2025-2026 |            0 |                    0 |                0 |                  0 |               |             
+ HK02  | Học kỳ 2 | 2025-2026 |            0 |                    0 |                0 |                  0 |               |             
+ HK03  | Học kỳ 1 | 2026-2027 |            0 |                    0 |                0 |                  0 |               |             
+(3 rows)
+
+ ma_sv |      ho_ten       | ma_hk |  ten_hk  | ma_mh |      ten_mh       | so_tin_chi | loai_dang_ky | diem_hoc_phan | diem_chu | diem_he_4 | dat 
+-------+-------------------+-------+----------+-------+-------------------+------------+--------------+---------------+----------+-----------+-----
+ SV001 | Sinh viên mẫu 001 | HK01  | Học kỳ 1 | MH01  | Cơ sở dữ liệu     |          3 | HOC_MOI      |           3.0 | F        |       0.0 | f
+ SV002 | Sinh viên mẫu 002 | HK01  | Học kỳ 1 | MH01  | Cơ sở dữ liệu     |          3 | HOC_MOI      |           3.0 | F        |       0.0 | f
+ SV003 | Sinh viên mẫu 003 | HK01  | Học kỳ 1 | MH01  | Cơ sở dữ liệu     |          3 | HOC_MOI      |           3.0 | F        |       0.0 | f
+ SV004 | Sinh viên mẫu 004 | HK01  | Học kỳ 1 | MH01  | Cơ sở dữ liệu     |          3 | HOC_MOI      |           3.0 | F        |       0.0 | f
+ SV001 | Sinh viên mẫu 001 | HK02  | Học kỳ 2 | MH06  | Giáo dục thể chất |          2 | HOC_MOI      |           3.0 | F        |       0.0 | f
+ SV011 | Sinh viên mẫu 011 | HK02  | Học kỳ 2 | MH01  | Cơ sở dữ liệu     |          3 | HOC_MOI      |           0.0 | F        |       0.0 | f
+ SV011 | Sinh viên mẫu 011 | HK02  | Học kỳ 2 | MH06  | Giáo dục thể chất |          2 | HOC_MOI      |           3.0 | F        |       0.0 | f
+ SV012 | Sinh viên mẫu 012 | HK02  | Học kỳ 2 | MH01  | Cơ sở dữ liệu     |          3 | HOC_MOI      |           3.9 | F        |       0.0 | f
+(8 rows)
+
+ ma_dot_xet | ma_hk | ma_sv | ho_ten | diem_tb_he_4 | diem_tb_he_10 | tong_tin_chi_dat | thu_hang | dat_hoc_bong | loai_hoc_bong 
+------------+-------+-------+--------+--------------+---------------+------------------+----------+--------------+---------------
+(0 rows)
+
+ ma_sv | ho_ten | ma_hk | diem_tb_he_4 
+-------+--------+-------+--------------
+(0 rows)
+
+ ma_sv |      ho_ten       | ma_hk | so_hoc_phan_dang_ky 
+-------+-------------------+-------+---------------------
+ SV001 | Sinh viên mẫu 001 | HK02  |                   6
+ SV002 | Sinh viên mẫu 002 | HK02  |                   6
+ SV003 | Sinh viên mẫu 003 | HK02  |                   6
+ SV004 | Sinh viên mẫu 004 | HK02  |                   6
+ SV005 | Sinh viên mẫu 005 | HK02  |                   6
+ SV006 | Sinh viên mẫu 006 | HK02  |                   6
+ SV007 | Sinh viên mẫu 007 | HK02  |                   6
+ SV008 | Sinh viên mẫu 008 | HK02  |                   6
+ SV009 | Sinh viên mẫu 009 | HK02  |                   6
+ SV010 | Sinh viên mẫu 010 | HK02  |                   6
+ SV011 | Sinh viên mẫu 011 | HK02  |                   6
+ SV012 | Sinh viên mẫu 012 | HK02  |                   6
+ SV013 | Sinh viên mẫu 013 | HK02  |                   6
+ SV014 | Sinh viên mẫu 014 | HK02  |                   6
+ SV015 | Sinh viên mẫu 015 | HK02  |                   6
+ SV016 | Sinh viên mẫu 016 | HK02  |                   6
+ SV017 | Sinh viên mẫu 017 | HK02  |                   6
+ SV018 | Sinh viên mẫu 018 | HK02  |                   6
+ SV019 | Sinh viên mẫu 019 | HK02  |                   6
+ SV020 | Sinh viên mẫu 020 | HK02  |                   6
+ SV021 | Sinh viên mẫu 021 | HK02  |                   6
+ SV022 | Sinh viên mẫu 022 | HK02  |                   6
+ SV023 | Sinh viên mẫu 023 | HK02  |                   6
+ SV024 | Sinh viên mẫu 024 | HK02  |                   6
+ SV025 | Sinh viên mẫu 025 | HK02  |                   6
+ SV026 | Sinh viên mẫu 026 | HK02  |                   6
+ SV027 | Sinh viên mẫu 027 | HK02  |                   6
+ SV028 | Sinh viên mẫu 028 | HK02  |                   6
+ SV029 | Sinh viên mẫu 029 | HK02  |                   6
+ SV030 | Sinh viên mẫu 030 | HK02  |                   6
+ SV031 | Sinh viên mẫu 031 | HK02  |                   6
+ SV032 | Sinh viên mẫu 032 | HK02  |                   6
+ SV033 | Sinh viên mẫu 033 | HK02  |                   6
+ SV034 | Sinh viên mẫu 034 | HK02  |                   6
+ SV035 | Sinh viên mẫu 035 | HK02  |                   6
+ SV036 | Sinh viên mẫu 036 | HK02  |                   6
+ SV037 | Sinh viên mẫu 037 | HK02  |                   6
+ SV038 | Sinh viên mẫu 038 | HK02  |                   6
+ SV039 | Sinh viên mẫu 039 | HK02  |                   6
+ SV040 | Sinh viên mẫu 040 | HK02  |                   6
+(40 rows)
+
+ ma_sv 
+-------
+ SV001
+ SV002
+ SV003
+ SV004
+ SV005
+ SV006
+ SV007
+ SV008
+ SV009
+ SV010
+ SV011
+ SV012
+ SV013
+ SV014
+ SV015
+ SV016
+ SV017
+ SV018
+ SV019
+ SV020
+ SV021
+ SV022
+ SV023
+ SV024
+ SV025
+ SV026
+ SV027
+ SV028
+ SV029
+ SV030
+ SV031
+ SV032
+ SV033
+ SV034
+ SV035
+ SV036
+ SV037
+ SV038
+ SV039
+ SV040
+ SV041
+(41 rows)
+
+ ma_sv 
+-------
+ SV001
+ SV002
+ SV003
+ SV004
+ SV005
+ SV006
+ SV007
+ SV008
+(8 rows)
+
+ ma_sv 
+-------
+(0 rows)
+
+ ma_hk |  ten_hk  | tong_luot_dang_ky | so_dang_ky_hieu_luc | so_da_huy | so_da_rut 
+-------+----------+-------------------+---------------------+-----------+-----------
+ HK01  | Học kỳ 1 |                 8 |                   8 |         0 |         0
+ HK02  | Học kỳ 2 |               243 |                 241 |         1 |         1
+ HK03  | Học kỳ 1 |                 5 |                   5 |         0 |         0
+(3 rows)
+

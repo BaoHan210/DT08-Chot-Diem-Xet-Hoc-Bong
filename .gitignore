@@ -1,0 +1,7 @@
+# Backup CSDL thử nghiệm, có thể chứa dữ liệu
+/backup/*.dump
+
+# Tệp tạm và log hệ điều hành
+*.tmp
+.DS_Store
+Thumbs.db

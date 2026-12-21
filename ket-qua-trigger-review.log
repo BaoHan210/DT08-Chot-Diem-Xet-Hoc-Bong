@@ -1,0 +1,303 @@
+BEGIN
+SET
+DO
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+INSERT 0 1
+UPDATE 1
+psql:tests/TRINH_trigger_review_tests.sql:60: NOTICE:  PASS TG01: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:61: NOTICE:  PASS TG02: chan dung loi [23514] Mã sinh viên, họ tên, mã lớp, giới tính và trạng thái không được để trống.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:62: NOTICE:  PASS TG03: chan dung loi [23514] Ngày sinh phải nhỏ hơn ngày hiện tại.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:63: NOTICE:  PASS TG04: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+psql:tests/TRINH_trigger_review_tests.sql:70: NOTICE:  PASS TG05: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:71: NOTICE:  PASS TG06: chan dung loi [23514] Hoc ky moi phai co trang thai DANG_MO.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:72: NOTICE:  PASS TG07: chan dung loi [23514] Lop hoc phan moi phai co trang thai MO_DANG_KY.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:73: NOTICE:  PASS TG08: chan dung loi [42501] Chi duoc chuyen trang thai lop hoc phan qua Procedure.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:74: NOTICE:  Lop hoc phan TR_HP: MO_DANG_KY -> DANG_HOC.
+CALL
+psql:tests/TRINH_trigger_review_tests.sql:75: NOTICE:  Lop hoc phan TR_HP: DANG_HOC -> KET_THUC.
+CALL
+psql:tests/TRINH_trigger_review_tests.sql:76: NOTICE:  PASS TG09: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:77: NOTICE:  PASS TG10: chan dung loi [23514] Khong duoc mo lai lop hoc phan da ket thuc.
+ expect_error 
+--------------
+ 
+(1 row)
+
+DELETE 1
+DELETE 1
+psql:tests/TRINH_trigger_review_tests.sql:80: NOTICE:  PASS TG11: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+INSERT 0 1
+psql:tests/TRINH_trigger_review_tests.sql:85: NOTICE:  PASS TG12: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:86: NOTICE:  PASS TG13: chan dung loi [23514] Lop hoc phan HP03-01 vuot qua si so toi da (3/2).
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:87: NOTICE:  PASS TG14: chan dung loi [23514] Lop hoc phan HP03-01 vuot qua si so toi da (3/2).
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:88: NOTICE:  PASS TG15: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:89: NOTICE:  PASS TG16: chan dung loi [23514] Khong duoc giam si so toi da duoi so dang ky hien tai.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:90: NOTICE:  PASS TG17: chan dung loi [23514] Lop hoc phan hoac hoc ky khong mo dang ky.
+ expect_error 
+--------------
+ 
+(1 row)
+
+UPDATE 1
+psql:tests/TRINH_trigger_review_tests.sql:92: NOTICE:  PASS TG18: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:93: NOTICE:  PASS TG19: chan dung loi [23514] Khong duoc dang ky lai lop da huy hoac rut.
+ expect_error 
+--------------
+ 
+(1 row)
+
+INSERT 0 1
+DELETE 1
+psql:tests/TRINH_trigger_review_tests.sql:98: NOTICE:  PASS TG20: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+UPDATE 1
+psql:tests/TRINH_trigger_review_tests.sql:102: NOTICE:  Đã chốt điểm thành công cho 1 đăng ký thuộc lớp học phần HP03-04.
+CALL
+psql:tests/TRINH_trigger_review_tests.sql:103: NOTICE:  PASS TG21: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:104: NOTICE:  PASS TG22: chan dung loi [23514] Diem da chot chi duoc thay doi thong qua quy trinh dieu chinh diem duoc cap quyen.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:105: NOTICE:  PASS TG23: chan dung loi [23514] Khong duoc huy trang thai chot diem.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:106: NOTICE:  PASS TG24: chan dung loi [23514] Khong duoc xoa dang ky da chot diem hoac thuoc hoc ky da chot.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:107: NOTICE:  PASS TG25: chan dung loi [23514] Khong duoc thay doi thong tin dang ky da chot diem.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:108: NOTICE:  PASS TG26: chan dung loi [23514] Khong duoc thay doi mon, hoc ky hoac trong so cua lop da co diem chot.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:109: NOTICE:  PASS TG27: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:112: NOTICE:  PASS TG28: chan dung loi [42501] Chi duoc chot hoc ky thong qua Procedure duoc cap quyen.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:113: NOTICE:  Chot hoc ky HK02 thanh cong. So ket qua: 40.
+CALL
+psql:tests/TRINH_trigger_review_tests.sql:114: NOTICE:  PASS TG29: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:115: NOTICE:  PASS TG30: chan dung loi [23514] Khong duoc mo lai hoc ky da chot.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:116: NOTICE:  PASS TG31: chan dung loi [23514] Khong duoc xoa hoc ky da chot.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:117: NOTICE:  PASS TG32: chan dung loi [23514] Khong duoc dua lop hoc phan vao hoc ky da chot.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:118: NOTICE:  PASS TG33: chan dung loi [23514] Khong duoc them dang ky da chot diem hoac vao hoc ky da chot.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:125: NOTICE:  Dieu chinh diem thanh cong: ma dang ky 9, diem cu 9.0, diem moi 3.0.
+DO
+psql:tests/TRINH_trigger_review_tests.sql:126: NOTICE:  PASS TG34: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:127: NOTICE:  PASS TG35: chan dung loi [23514] Khong duoc sua hoac xoa lich su dieu chinh diem.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:128: NOTICE:  PASS TG36: chan dung loi [23514] Khong duoc sua hoac xoa lich su dieu chinh diem.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:129: NOTICE:  PASS TG37: chan dung loi [42501] Chi quy trinh dieu chinh diem duoc cap quyen moi duoc ghi lich su.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:130: NOTICE:  PASS TG38: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+UPDATE 1
+psql:tests/TRINH_trigger_review_tests.sql:134: NOTICE:  PASS TG39: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:135: NOTICE:  PASS TG40: chan dung loi [23514] Khong duoc thay doi muc quy doi da duoc su dung.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:136: NOTICE:  PASS TG41: chan dung loi [23514] Khong duoc thay doi muc quy doi da duoc su dung.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:137: NOTICE:  PASS TG42: chan dung loi [23514] Bang quy doi phai co 8 muc va bao phu duy nhat 0.0-10.0.
+ expect_error 
+--------------
+ 
+(1 row)
+
+ALTER TABLE
+psql:tests/TRINH_trigger_review_tests.sql:141: NOTICE:  PASS TG43: chan dung loi [23514] Bang quy doi phai co 8 muc va bao phu duy nhat 0.0-10.0.
+ expect_error 
+--------------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:142: NOTICE:  PASS TG44: chan dung loi [23514] Bang quy doi phai co 8 muc va bao phu duy nhat 0.0-10.0.
+ expect_error 
+--------------
+ 
+(1 row)
+
+ALTER TABLE
+psql:tests/TRINH_trigger_review_tests.sql:144: NOTICE:  PASS TG45: du lieu dung ky vong
+ assert_ok 
+-----------
+ 
+(1 row)
+
+psql:tests/TRINH_trigger_review_tests.sql:153: NOTICE:  TONG KET TRINH TRIGGER: PASS=45/45; FAIL=0
+DO
+ROLLBACK

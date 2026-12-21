@@ -1,0 +1,21 @@
+CREATE PROCEDURE
+CREATE PROCEDURE
+CREATE PROCEDURE
+BEGIN
+DO
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+CREATE PROCEDURE
+ALTER PROCEDURE
+REVOKE
+GRANT
+psql:database/05_procedures.sql:703: NOTICE:  procedure quan_ly_sinh_vien.sp_xet_hoc_bong(pg_catalog.varchar,pg_catalog.numeric,pg_catalog.int2,pg_catalog.int2,pg_catalog.varchar) does not exist, skipping
+DROP PROCEDURE
+CREATE PROCEDURE
+COMMIT

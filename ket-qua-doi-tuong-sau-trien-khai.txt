@@ -1,0 +1,19 @@
+SET
+?column?|count
+TABLES|11
+(1 row)
+?column?|count
+FUNCTIONS|11
+(1 row)
+?column?|count
+PROCEDURES|6
+(1 row)
+?column?|count
+TRIGGERS|9
+(1 row)
+?column?|count
+VIEWS_AND_MATERIALIZED_VIEWS|2
+(1 row)
+?column?|count
+INDEXES|29
+(1 row)

@@ -39,7 +39,7 @@ DT08-Chot-Diem-Xet-Hoc-Bong/
 │   └── 09_tests.sql
 ├── backup/
 │   ├── DT08_CV17_co_du_lieu.backup      # Bản sao lưu dữ liệu nền CV17
-│   └── DT08_tonghop_backup.backup        # Bản sao lưu tổng hợp mới nhất (định dạng Custom)
+│   └── DT08_tonghop_backup.backup        # Bản sao lưu tổng hợp đã kiểm chứng (định dạng Custom)
 ├── docs/                                 # Tài liệu, báo cáo và ảnh minh chứng
 ├── slides/                               # Tài liệu trình bày
 └── tests/
@@ -190,7 +190,7 @@ Kết quả quy đổi của 8.45 là A, 4.0, Xuất sắc, `true`.
 | `sp_xet_hoc_bong` | Lọc, xếp hạng và lưu kết quả đợt xét theo số suất |
 | `sp_chuyen_trang_thai_lop_hoc_phan` | Chuyển trạng thái lớp học phần theo trình tự nghiệp vụ (tệp 06) |
 
-Các nhóm Trigger kiểm tra thông tin sinh viên, bảo vệ điểm đã chốt, bảo vệ lịch sử điều chỉnh, kiểm tra sĩ số, bảo vệ trạng thái học kỳ/lớp học phần. Có 7 Trigger do nhóm triển khai và các Function hỗ trợ Trigger. Vai trò chuyên trách điều chỉnh điểm và trạng thái được tạo bởi tệp 05–06; không cấp quyền quản trị cho người dùng nghiệp vụ hoặc vô hiệu hóa Trigger để sửa dữ liệu trực tiếp.
+Các nhóm Trigger kiểm tra thông tin sinh viên, bảo vệ điểm đã chốt, bảo vệ lịch sử điều chỉnh, kiểm tra sĩ số, bảo vệ trạng thái học kỳ/lớp học phần và kiểm tra bảng quy đổi điểm. Có 9 Trigger do nhóm triển khai, sử dụng 8 Function hỗ trợ để kiểm tra và bảo vệ dữ liệu. Ngoài ra, tệp `06_triggers.sql` còn định nghĩa Procedure `sp_chuyen_trang_thai_lop_hoc_phan` để chuyển trạng thái lớp học phần theo trình tự nghiệp vụ. Vai trò chuyên trách điều chỉnh điểm và trạng thái được tạo bởi tệp 05–06; không cấp quyền quản trị cho người dùng nghiệp vụ hoặc vô hiệu hóa Trigger để sửa dữ liệu trực tiếp.
 
 Xếp hạng xét học bổng theo GPA hệ 4 giảm dần, GPA hệ 10 giảm dần, số tín chỉ đạt giảm dần và mã sinh viên tăng dần. Các điều kiện ngưỡng GPA, số tín chỉ tối thiểu, học kỳ đã chốt và trạng thái sinh viên được kiểm tra khi xét.
 
@@ -239,7 +239,7 @@ Mở bản sao đó bằng Query Tool của đúng CSDL thử nghiệm mới. Kh
 | **Kiểm thử thủ công Truy vấn & VIEW (Na)** | **12** | **12/12 PASS** |
 | **Kiểm thử thủ công Function (Bình)** | **11** | **11/11 PASS** |
 
-Kết quả kiểm thử tổng hợp cập nhật ngày 19/12/2026 trên PostgreSQL 18: **49/49 nhóm tự động đạt**, **45/45 ca Trigger đạt**, **12/12 truy vấn `Q01–Q12` & 2 VIEW đạt** và **11/11 ca Function đạt**. Trong nhóm quy đổi có 101 giá trị điểm, 10 ca làm tròn và 3 đầu vào sai.
+Kết quả kiểm thử tổng hợp cập nhật ngày 21/12/2026 trên PostgreSQL 18: **49/49 nhóm tự động đạt**, **45/45 ca Trigger đạt**, **12/12 truy vấn `Q01–Q12` & 2 VIEW đạt** và **11/11 ca Function đạt**. Trong nhóm quy đổi có 101 giá trị điểm, 10 ca làm tròn và 3 đầu vào sai.
 
 Các nhóm dùng SAVEPOINT và hoàn tác dữ liệu kiểm thử. Sequence/identity có thể tăng dù đã ROLLBACK. Khi gặp lỗi, dừng lại, chạy riêng `ROLLBACK;` trên phiên bị lỗi và kiểm tra nguyên nhân đầu tiên; không bỏ qua ca thất bại.
 
@@ -274,9 +274,9 @@ JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'quan_ly_sinh_vien' AND NOT t.tgisinternal;
 ```
 
-Kỳ vọng: 11 bảng (`r`), 1 View (`v`), 1 Materialized View (`m`); 27 chỉ mục trên bảng và 2 trên Materialized View; 6 Procedure (`p`), 3 Function nghiệp vụ cùng 6 Function hỗ trợ Trigger (`f`, tổng 9); 7 Trigger không nội bộ. Đối chiếu số lượng bản ghi ở mục 5.1 trên CSDL mới hoặc sau khi bộ kiểm thử tự động hoàn tác thành công. Lưu ảnh/log thực tế.
+Kỳ vọng: 11 bảng (`r`), 1 View (`v`), 1 Materialized View (`m`); 27 chỉ mục trên bảng và 2 trên Materialized View; 6 Procedure (`p`), 3 Function nghiệp vụ cùng 8 Function hỗ trợ Trigger (`f`, tổng cộng 11 Function); 9 Trigger không nội bộ. Đối chiếu số lượng bản ghi với CSDL nguồn tại thời điểm sao lưu.
 
-Kiểm tra nhanh dữ liệu sau phục hồi trên `dt08_restore_tonghop`:
+Kiểm tra nhanh dữ liệu sau phục hồi trên `dt08_restore_kiemthu_20261221`:
 
 ```sql
 SET search_path TO quan_ly_sinh_vien, pg_catalog;
@@ -291,12 +291,12 @@ Kết quả xác nhận: **`so_bang = 11`**, **`so_sv = 42`**, **`so_mon = 25`**
 
 ## 7. Sao lưu và phục hồi (CV17 & Tổng hợp)
 
-Sử dụng định dạng **Custom**. Chỉ sao lưu/khôi phục CSDL thuộc quyền quản lý của nhóm. Bản sao lưu tổng hợp mới nhất đã được kiểm chứng phục hồi thành công tại `backup/DT08_tonghop_backup.backup`.
+Sử dụng định dạng **Custom**. Chỉ sao lưu/khôi phục CSDL thuộc quyền quản lý của nhóm. Bản sao lưu tổng hợp đã được kiểm chứng phục hồi thành công tại `backup/DT08_tonghop_backup.backup`.
 
 ### 7.1. Bằng pgAdmin 4
 
 - **Backup:** chuột phải vào CSDL nguồn (`dt08_test_tong_hop`) → **Backup...** → chọn đường dẫn tệp `backup/DT08_tonghop_backup.backup`, Format **Custom** → Backup. Lưu log thành công (`Process completed`).
-- **Restore:** tạo CSDL đích mới, trống (`dt08_restore_tonghop`); chuột phải vào CSDL đích → **Restore...** → chọn tệp `backup/DT08_tonghop_backup.backup`, định dạng Custom hoặc Custom/tar → Restore. Lưu log thành công (`Process completed`) và đối chiếu số liệu ở mục 6.3.
+- **Restore:** tạo CSDL đích mới, trống (`dt08_restore_kiemthu_20261221`); chuột phải vào CSDL đích → **Restore...** → chọn tệp `backup/DT08_tonghop_backup.backup`, định dạng Custom hoặc Custom/tar → Restore. Lưu log thành công (`Process completed`) và đối chiếu số liệu ở mục 7.3.
 - Giữ thông tin chủ sở hữu và quyền như thiết kế. Các role của PostgreSQL là đối tượng toàn cụm và không nằm trong bản dump của một CSDL. Khi restore trên máy khác, quản trị viên cần chuẩn bị đúng các role và quyền theo tệp 05–06 trước khi restore; không thay bằng role superuser cho nghiệp vụ.
 
 ### 7.2. Bằng dòng lệnh
@@ -305,13 +305,35 @@ Ví dụ chạy ở thư mục gốc repository, với công cụ PostgreSQL 18 
 
 ```bash
 pg_dump -h localhost -p 5432 -U postgres -Fc -f backup/DT08_tonghop_backup.backup dt08_test_tong_hop
-createdb -h localhost -p 5432 -U postgres dt08_restore_tonghop
-pg_restore -h localhost -p 5432 -U postgres --exit-on-error --single-transaction -d dt08_restore_tonghop backup/DT08_tonghop_backup.backup
+createdb -h localhost -p 5432 -U postgres -T template0 dt08_restore_kiemthu_20261221
+pg_restore -U postgres --no-owner --no-privileges --exit-on-error -d dt08_restore_kiemthu_20261221 backup/DT08_tonghop_backup.backup
 ```
 
 Thay tên CSDL nguồn thực tế nếu cần. Nhập mật khẩu khi công cụ yêu cầu, không đưa mật khẩu vào README hoặc Git. Không triển khai các bảng trước khi restore vào CSDL đích trống; không dùng tùy chọn xóa đối tượng trên CSDL đang sử dụng.
 
 Sau restore, đối chiếu cấu trúc, dữ liệu, khóa, ràng buộc, chỉ mục, Function/Procedure/Trigger, View và truy vấn với CSDL nguồn; kiểm tra quyền sở hữu và quyền thực thi. Số bản ghi phục hồi phải khớp nguồn tại thời điểm sao lưu, không mặc định bằng số liệu seed nếu nguồn đã phát sinh nghiệp vụ. Lưu tệp sao lưu và ảnh/log theo CV17. Không đưa bản sao lưu chứa dữ liệu thật hay bí mật lên GitHub.
+
+### 7.3. Kết quả kiểm chứng backup/restore
+
+Bản sao lưu được sử dụng là `backup/DT08_tonghop_backup.backup`, định dạng Custom. Quá trình phục hồi được thực hiện trên một CSDL đích mới, độc lập với CSDL nguồn.
+
+| Nội dung | Kết quả |
+|---|---|
+| CSDL nguồn | `dt08_test_tong_hop` |
+| CSDL đích | `dt08_restore_kiemthu_20261221` |
+| Phiên bản PostgreSQL | 18.6 |
+| Phiên bản pg_dump | 18.6 |
+| Số bảng sau phục hồi | 11 |
+| Số Function | 11 |
+| Số Procedure | 6 |
+| Số Trigger không nội bộ | 9 |
+| Số Index | 29 |
+| Số Sequence | 5 |
+| Số View và Materialized View | 2 |
+| Số Constraint | 176 |
+| Tổng số bản ghi của 11 bảng | 352 |
+
+Kết quả kiểm tra cho thấy CSDL nguồn và CSDL đích có cùng số lượng bảng và tổng số bản ghi tại thời điểm đối chiếu. Các đối tượng Function, Procedure, Trigger, Index, Sequence, View và Constraint đều hiện diện sau phục hồi. Việc đối chiếu được thực hiện theo số lượng đối tượng và bản ghi, không thay thế cho kiểm tra checksum từng bản ghi.
 
 ## 8. Lỗi thường gặp
 
@@ -328,6 +350,6 @@ Sau restore, đối chiếu cấu trúc, dữ liệu, khóa, ràng buộc, chỉ
 
 ## 9. Ghi chú phiên bản và tài liệu
 
-README được đối chiếu và cập nhật ngày **19/12/2026** với mã nguồn đồ án DT08, kế hoạch phân công hoàn thiện, bản thiết kế CSDL cuối cùng, kết quả chạy `database/09_tests.sql`, `tests/TRINH_trigger_review_tests.sql` (`PASS=45/45; FAIL=0`), báo cáo kiểm thử thủ công Truy vấn & VIEW của Na (`Q01–Q12`), báo cáo kiểm thử Function của Bình (`11/11` ca) và kết quả sao lưu/phục hồi `backup/DT08_tonghop_backup.backup` trên PostgreSQL 18. Ở phiên bản này các Function nghiệp vụ đã tồn tại, nhưng không nên suy ra mọi Procedure đều gọi trực tiếp các Function tương ứng; việc đồng bộ triển khai với bản thiết kế cần được nhóm rà soát khi chỉnh sửa nghiệp vụ.
+README được đối chiếu và cập nhật ngày **21/12/2026** với mã nguồn đồ án DT08, kế hoạch phân công hoàn thiện, bản thiết kế CSDL cuối cùng, kết quả chạy `database/09_tests.sql`, `tests/TRINH_trigger_review_tests.sql` (`PASS=45/45; FAIL=0`), báo cáo kiểm thử thủ công Truy vấn & VIEW của Na (`Q01–Q12`), báo cáo kiểm thử Function của Bình (`11/11` ca) và kết quả sao lưu/phục hồi `backup/DT08_tonghop_backup.backup` trên PostgreSQL 18. Ở phiên bản này các Function nghiệp vụ đã tồn tại, nhưng không nên suy ra mọi Procedure đều gọi trực tiếp các Function tương ứng; việc đồng bộ triển khai với bản thiết kế cần được nhóm rà soát khi chỉnh sửa nghiệp vụ.
 
 Tài liệu tham khảo: bản thiết kế CSDL cuối cùng của nhóm; tài liệu PostgreSQL 18 tại <https://www.postgresql.org/docs/18/>; tài liệu pgAdmin 4 tại <https://www.pgadmin.org/docs/>.

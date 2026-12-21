@@ -1,0 +1,127 @@
+BEGIN
+SET
+DO
+SAVEPOINT
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:67: NOTICE:  PASS BINH01: them va cap nhat hop le
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:67: NOTICE:  PASS BINH02: chan ho ten trong
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:67: NOTICE:  PASS BINH03: chan ngay sinh hom nay
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:67: NOTICE:  PASS BINH04: chan ngay sinh tuong lai
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:67: NOTICE:  TONG KET BINH: PASS=4/4
+DO
+ROLLBACK
+RELEASE
+SAVEPOINT
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Lop hoc phan HP03-01: MO_DANG_KY -> DANG_HOC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Lop hoc phan HP03-01: DANG_HOC -> KET_THUC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT01 - Chuyen trang thai hop le
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT02 - Chuyen trang thai khong hop le
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT03 - INSERT sai trang thai
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Lop hoc phan HP03-03: DANG_HOC -> KET_THUC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT04 - Dong lop dang hoc
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Chot hoc ky HK01 thanh cong. So ket qua: 8.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Chot hoc ky HK02 thanh cong. So ket qua: 40.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT05 - Chot hoc ky du dieu kien
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT06 - Con lop chua ket thuc
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Lop hoc phan HP03-01: MO_DANG_KY -> DANG_HOC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Lop hoc phan HP03-01: DANG_HOC -> KET_THUC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Lop hoc phan HP03-02: MO_DANG_KY -> DANG_HOC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Lop hoc phan HP03-02: DANG_HOC -> KET_THUC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Lop hoc phan HP03-03: DANG_HOC -> KET_THUC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT07 - Con dang ky chua hoan tat diem
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Chot hoc ky HK01 thanh cong. So ket qua: 8.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT08 - Bao ve hoc ky da chot
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Lop hoc phan HP03-01: MO_DANG_KY -> DANG_HOC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  Chot hoc ky HK01 thanh cong. So ket qua: 8.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT09 - Phan quyen executor
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  PASS: KT10 - Du lieu sau hoan tac
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:343: NOTICE:  TONG KET NA: PASS=10/10, FAIL=0/10
+DO
+ROLLBACK
+RELEASE
+SAVEPOINT
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:409: NOTICE:  PASS VIET-TC1: Dang ky hop le (ma_dk = 257)
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:409: NOTICE:  PASS VIET-TC2: Chan dang ky trung (23505 - Sinh viên SV001 đã có đăng ký lớp học phần HP03-01.)
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:409: NOTICE:  PASS VIET-TC3: Chan dang ky lop da dong (P0001 - Lớp học phần HP03-04 không mở đăng ký.)
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:409: NOTICE:  PASS VIET-TC4: Chan dang ky khi du si so (P0001 - Lớp học phần HP03-01 đã đủ sĩ số (2/2).)
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:409: NOTICE:  TONG KET VIET (TUAN TU): PASS=4/4, FAIL=0
+DO
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:428: NOTICE:  PASS VIET05: Trigger chan INSERT vuot si so
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:428: NOTICE:  PASS VIET06: Trigger cho giam si so
+DO
+ROLLBACK
+RELEASE
+SAVEPOINT
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  PASS HAN01: tinh diem co trong so
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  PASS HAN02: chan diem thieu
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  Lop hoc phan TR_HAN_HP: MO_DANG_KY -> DANG_HOC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  Lop hoc phan TR_HAN_HP: DANG_HOC -> KET_THUC.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  PASS HAN03: rollback khi chot diem thieu thanh phan
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  Đã chốt điểm thành công cho 2 đăng ký thuộc lớp học phần TR_HAN_HP.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  PASS HAN04: chot diem hop le
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  PASS HAN05: chan sua diem da chot
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  PASS HAN06: chan huy chot diem
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  Chot hoc ky HK02 thanh cong. So ket qua: 40.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:491: NOTICE:  PASS HAN07: Materialized View truoc/sau REFRESH
+DO
+ROLLBACK
+RELEASE
+SAVEPOINT
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:548: NOTICE:  PASS TRINH01: 101/101 gia tri quy doi
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:548: NOTICE:  PASS TRINH02: 10/10 ca lam tron
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:548: NOTICE:  PASS TRINH03: 3/3 dau vao sai
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:548: NOTICE:  PASS TRINH04: phat hien khoang trong
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:548: NOTICE:  PASS TRINH05: phat hien khoang chong lan
+DO
+ROLLBACK
+RELEASE
+SAVEPOINT
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:641: NOTICE:  Chot hoc ky HK02 thanh cong. So ket qua: 40.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:641: NOTICE:  Chot hoc ky HK01 thanh cong. So ket qua: 8.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:641: NOTICE:  Dieu chinh diem thanh cong: ma dang ky 9, diem cu 9.0, diem moi 3.0.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:641: NOTICE:  PASS TRINH-LS01: Procedure hop le ghi lich su thanh cong.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:641: NOTICE:  PASS TRINH-LS02: Chan UPDATE lich su.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:641: NOTICE:  PASS TRINH-LS03: Chan DELETE lich su.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:641: NOTICE:  PASS TRINH-LS04: Chan INSERT lich su truc tiep.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:641: NOTICE:  PASS TRINH-LS05: Lich su van nguyen ven.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:641: NOTICE:  PASS TRINH-LS06: Executor khong co quyen ghi/xoa lich su.
+DO
+SET
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:695: NOTICE:  PASS TRINH-LS07: Chan lich su sai sinh vien.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:695: NOTICE:  PASS TRINH-LS8: Chan Sai hoc ky.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:695: NOTICE:  PASS TRINH-LS9: Chan Dang ky da huy.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:695: NOTICE:  PASS TRINH-LS10: Chan Mon khong tinh GPA.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:695: NOTICE:  PASS TRINH-LS11: Chan Dang ky chua chot va sai hoc ky.
+DO
+RESET
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS TRINH06: GPA sau dieu chinh
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS TRINH07: chan ly do trong
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS TRINH08: rollback dieu chinh khi loi ghi lich su
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS HB01: tu choi xet hoc bong hoc ky mo
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  Xet hoc bong hoc ky HK02 hoan tat (ma dot: 1, du dieu kien: 10, dat hoc bong: 2/2).
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS HB02: danh sach, xep hang va gioi han suat
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  Dieu chinh diem thanh cong: ma dang ky 9, diem cu 3.0, diem moi 9.0.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS HB03: bao toan ket qua hoc bong cu
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS HB04: tu choi diem trung binh toi thieu khong hop le
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS HB05: tu choi so tin chi toi thieu khong hop le
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS HB06: tu choi so suat hoc bong khong hop le
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  Xet hoc bong hoc ky HK02 hoan tat (ma dot: 2, du dieu kien: 11, dat hoc bong: 10/10).
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS HB07: mac dinh 10 suat va so nguoi nhan hoc bong hop le
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  Xet hoc bong hoc ky HK02 hoan tat (ma dot: 3, du dieu kien: 11, dat hoc bong: 1/1).
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:884: NOTICE:  PASS HB08: xu ly dong hang tai ranh gioi 1 suat hoc bong
+DO
+ROLLBACK
+RELEASE
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:895: NOTICE:  KET THUC: Kiem tra du lieu nen sau cac nhom. Doi chieu tat ca PASS, khong co ERROR/FAIL.
+DO
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  PASS BINH-EX01: chan diem thanh phan 11 (P0001)
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  PASS BINH-EX02: chan diem hoc phan 10.1 (P0001)
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  PASS BINH-EX03: chan nguong GPA 3.19 (22023)
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  PASS NA-Q08: GROUP BY/HAVING = 40 dong
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  PASS NA-Q09: UNION = 41 ma SV
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  PASS NA-Q10: INTERSECT = 8 ma SV
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  PASS NA-Q11: EXCEPT = 0 dong
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  PASS NA-Q12: CTE/FILTER (256 tong: 254 hieu luc, 1 huy, 1 rut)
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  Chot hoc ky HK02 thanh cong. So ket qua: 40.
+psql:C:/Users/DELL/AppData/Local/Temp/09_tests_deploy.sql:1005: NOTICE:  PASS NA-Q07: truy van con tuong quan = 14 SV HK02
+DO
+ROLLBACK

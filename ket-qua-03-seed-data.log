@@ -1,0 +1,15 @@
+BEGIN
+SET
+INSERT 0 5
+INSERT 0 42
+INSERT 0 25
+INSERT 0 3
+INSERT 0 13
+INSERT 0 8
+INSERT 0 256
+UPDATE 1
+UPDATE 1
+UPDATE 1
+psql:database/03_seed_data.sql:414: NOTICE:  CV09: dữ liệu mẫu đã qua kiểm tra nội bộ
+DO
+COMMIT
