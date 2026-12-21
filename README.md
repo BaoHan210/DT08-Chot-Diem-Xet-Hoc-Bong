@@ -243,13 +243,69 @@ Kết quả kiểm thử tổng hợp cập nhật ngày 21/12/2026 trên Postgr
 
 Các nhóm dùng SAVEPOINT và hoàn tác dữ liệu kiểm thử. Sequence/identity có thể tăng dù đã ROLLBACK. Khi gặp lỗi, dừng lại, chạy riêng `ROLLBACK;` trên phiên bị lỗi và kiểm tra nguyên nhân đầu tiên; không bỏ qua ca thất bại.
 
-### 6.2. Kiểm thử đồng thời
+### 6.2. Ma trận đối chiếu kiểm thử theo từng đối tượng
+
+Bảng dưới đây liên kết từng khai báo trong mã nguồn với ca kiểm thử hợp lệ, ca kiểm thử không hợp lệ và tệp thực thi tương ứng. Ma trận gồm **11 Function, 6 Procedure và 9 Trigger (26 đối tượng)**. Mã ca được giữ nguyên theo thông báo trong các tệp kiểm thử; một số Function trả về kiểu `TRIGGER` được kiểm thử gián tiếp thông qua Trigger gọi Function đó, không gọi độc lập.
+
+#### 6.2.1. Function nghiệp vụ
+
+| Đối tượng | Khai báo | Ca hợp lệ | Ca không hợp lệ | Hình thức / nguồn |
+| --- | --- | --- | --- | --- |
+| `fn_tinh_diem_hoc_phan` | `database/04_functions.sql` | HAN01 | HAN02, BINH-EX01 | Trực tiếp – `database/09_tests.sql` |
+| `fn_quy_doi_diem` | `database/04_functions.sql` | TRINH01, TRINH02 | TRINH03, TRINH04, TRINH05, BINH-EX02 | Trực tiếp – `database/09_tests.sql` |
+| `fn_ds_du_dieu_kien_hoc_bong` | `database/04_functions.sql` | HB02, HB08 | HB01, BINH-EX03 | Trực tiếp – `database/09_tests.sql` |
+
+#### 6.2.2. Function hỗ trợ Trigger
+
+Các Function dưới đây có `RETURNS TRIGGER`; việc kiểm thử được thực hiện bằng thao tác INSERT/UPDATE/DELETE/đổi trạng thái làm phát sinh Trigger tương ứng.
+
+| Function | Trigger gọi Function | Ca hợp lệ | Ca không hợp lệ | Tệp kiểm thử |
+| --- | --- | --- | --- | --- |
+| `fn_kiem_tra_thong_tin_sinh_vien` | `trg_kiem_tra_thong_tin_sinh_vien` | TG01, TG04 | TG02, TG03 | `tests/TRINH_trigger_review_tests.sql` |
+| `fn_bao_ve_diem_da_chot` | `trg_bao_ve_diem_da_chot` | TG21, TG27 | TG22–TG26 | `tests/TRINH_trigger_review_tests.sql` |
+| `fn_bao_ve_lich_su_dieu_chinh_diem` | Hai Trigger lịch sử điều chỉnh điểm | TG34, TG38 | TG35–TG37 | `tests/TRINH_trigger_review_tests.sql` |
+| `fn_kiem_tra_si_so_lop_hoc_phan` | `trg_kiem_tra_si_so_lop_hoc_phan` | TG12, TG15, TG18 | TG13, TG14, TG16, TG17, TG19 | `tests/TRINH_trigger_review_tests.sql` |
+| `fn_bao_ve_trang_thai_hoc_ky` | `trg_bao_ve_trang_thai_hoc_ky` | TG29 | TG28, TG30, TG31 | `tests/TRINH_trigger_review_tests.sql` |
+| `fn_bao_ve_trang_thai_lop_hoc_phan` | `trg_bao_ve_trang_thai_lop_hoc_phan` | TG09 | TG07, TG08, TG10 | `tests/TRINH_trigger_review_tests.sql` |
+| `fn_bao_ve_muc_quy_doi_da_dung` | `trg_bao_ve_muc_quy_doi_da_dung` | TG39 | TG40, TG41 | `tests/TRINH_trigger_review_tests.sql` |
+| `fn_kiem_tra_bang_quy_doi` | `trg_kiem_tra_bang_quy_doi` | TG39, TG45 | TG42–TG44 | `tests/TRINH_trigger_review_tests.sql` |
+
+#### 6.2.3. Procedure
+
+| Procedure | Khai báo | Ca hợp lệ | Ca không hợp lệ | Tệp kiểm thử |
+| --- | --- | --- | --- | --- |
+| `sp_dang_ky_hoc_phan` | `database/05_procedures.sql` | VIET-TC1 | VIET-TC2, VIET-TC3, VIET-TC4 | `database/09_tests.sql` |
+| `sp_chot_diem_hoc_phan` | `database/05_procedures.sql` | HAN04 | HAN03 | `database/09_tests.sql` |
+| `sp_chot_hoc_ky` | `database/05_procedures.sql` | KT05 | KT06, KT07 | `database/09_tests.sql` |
+| `sp_dieu_chinh_diem` | `database/05_procedures.sql` | TRINH06 | TRINH07, TRINH08 | `database/09_tests.sql` |
+| `sp_xet_hoc_bong` | `database/05_procedures.sql` | HB02, HB07, HB08 | HB01, HB04, HB05, HB06 | `database/09_tests.sql` |
+| `sp_chuyen_trang_thai_lop_hoc_phan` | `database/06_triggers.sql` | KT01, KT04 | KT02, KT04 | `database/09_tests.sql` |
+
+Lưu ý: `KT04` kiểm tra cả chuyển trạng thái hợp lệ và trường hợp yêu cầu chuyển lặp lại trạng thái hiện tại; vì vậy mã ca này xuất hiện ở cả hai cột.
+
+#### 6.2.4. Trigger
+
+| Trigger | Khai báo | Ca hợp lệ | Ca không hợp lệ | Tệp kiểm thử |
+| --- | --- | --- | --- | --- |
+| `trg_kiem_tra_thong_tin_sinh_vien` | `database/06_triggers.sql` | TG01, TG04 | TG02, TG03 | `tests/TRINH_trigger_review_tests.sql` |
+| `trg_bao_ve_diem_da_chot` | `database/06_triggers.sql` | TG21, TG27 | TG22–TG26 | `tests/TRINH_trigger_review_tests.sql` |
+| `trg_bao_ve_lich_su_dieu_chinh_diem` | `database/06_triggers.sql` | TG34, TG38 | TG35, TG36 | `tests/TRINH_trigger_review_tests.sql` |
+| `trg_kiem_tra_them_lich_su_dieu_chinh_diem` | `database/06_triggers.sql` | TG34, TG38 | TG37 | `tests/TRINH_trigger_review_tests.sql` |
+| `trg_kiem_tra_si_so_lop_hoc_phan` | `database/06_triggers.sql` | TG12, TG15, TG18 | TG13, TG14, TG16, TG17, TG19 | `tests/TRINH_trigger_review_tests.sql` |
+| `trg_bao_ve_trang_thai_hoc_ky` | `database/06_triggers.sql` | TG29 | TG28, TG30, TG31 | `tests/TRINH_trigger_review_tests.sql` |
+| `trg_bao_ve_trang_thai_lop_hoc_phan` | `database/06_triggers.sql` | TG09 | TG07, TG08, TG10 | `tests/TRINH_trigger_review_tests.sql` |
+| `trg_bao_ve_muc_quy_doi_da_dung` | `database/06_triggers.sql` | TG39 | TG40, TG41 | `tests/TRINH_trigger_review_tests.sql` |
+| `trg_kiem_tra_bang_quy_doi` | `database/06_triggers.sql` | TG39, TG45 | TG42–TG44 | `tests/TRINH_trigger_review_tests.sql` |
+
+**Kết quả thực thi đã ghi nhận:** `database/09_tests.sql` hoàn thành các nhóm kiểm thử tổng hợp với 49/49 nhóm đạt; `tests/TRINH_trigger_review_tests.sql` đạt **45/45 ca Trigger, FAIL=0**. Ma trận trên thể hiện độ bao phủ theo đối tượng; số 45 là số ca kiểm thử Trigger, không phải số lượng Trigger được khai báo. Các ca TG43–TG44 cô lập kiểm tra toàn bảng quy đổi bằng cách tạm tắt Trigger bảo vệ từng dòng trong giao dịch kiểm thử; giao dịch được `ROLLBACK` sau khi hoàn tất.
+
+### 6.3. Kiểm thử đồng thời
 
 Phụ lục ở cuối `09_tests.sql` chứa hướng dẫn cho hai Query Tool độc lập (các câu lệnh được đặt trong comment, không tự chạy khi nhấn F5). Làm theo từng khối trên CSDL thử nghiệm, kiểm tra điều kiện nền trước khi thực hiện và hoàn nguyên sau thử nghiệm. Mục tiêu: hai sinh viên tranh một chỗ cuối, một đăng ký thành công và đăng ký còn lại bị từ chối vì đủ sĩ số. Lỗi timeout không được tính là PASS.
 
 Kết quả kiểm thử đồng thời riêng của Việt không tính vào 49 nhóm tự động. Lưu riêng minh chứng của hai phiên nếu chạy lại trên phiên bản tích hợp.
 
-### 6.3. Kiểm tra đối tượng và dữ liệu sau triển khai
+### 6.4. Kiểm tra đối tượng và dữ liệu sau triển khai
 
 ```sql
 SELECT c.relkind, COUNT(*) AS so_doi_tuong
